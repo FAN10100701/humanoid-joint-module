@@ -9,10 +9,10 @@
    4) HTML 导航请求：network-first（保证教学内容更新及时），断网回退缓存
    5) 改 SW_VERSION 只刷新代码/库；模型文件有更新时才手动改 MODELS_CACHE 名
    ============================================================ */
-var SW_VERSION='robot-3d-v33';           /* 【可调】代码缓存版本号：bump 只清代码/库缓存，模型缓存保留。v33: 灵巧手拆解页加载器升级 gz 优先(DecompressionStream,失败回退STL),须刷新HTML代码缓存。v31: 3D拆解台弯曲演示崩溃/爆炸位移累加/编码器光路展开/目录排序/右键平移/爆炸取景等10项修复(docs/审计/修复摘要_2026-09-19_3D拆解台.md),须刷新HTML代码缓存 (V2.1.32: 三条链讲授节) */
+var SW_VERSION='robot-3d-v34';           /* 【可调】代码缓存版本号：bump 只清代码/库缓存，模型缓存保留。v34: 拆解页灵巧手默认构图/爆炸取景/参考件隐藏等修复 + 编码器模型重建(见 MODELS_CACHE v2),须刷新HTML代码缓存。v33: 灵巧手拆解页加载器升级 gz 优先(DecompressionStream,失败回退STL),须刷新HTML代码缓存。v31: 3D拆解台弯曲演示崩溃/爆炸位移累加/编码器光路展开/目录排序/右键平移/爆炸取景等10项修复(docs/审计/修复摘要_2026-09-19_3D拆解台.md),须刷新HTML代码缓存 (V2.1.32: 三条链讲授节) */
 var CORE_CACHE=SW_VERSION+'-core';       /* 核心资源缓存名（install 预缓存） */
 var RUNTIME_CACHE=SW_VERSION+'-runtime'; /* 代码/库运行时缓存名（随版本刷新） */
-var MODELS_CACHE='robot-3d-models-v1';   /* 模型缓存名（独立于版本：模型文件未变更时请勿 bump，避免全站模型重下） */
+var MODELS_CACHE='robot-3d-models-v2';   /* 模型缓存名（独立于版本：模型文件未变更时请勿 bump，避免全站模型重下）。v2: 光电编码器 12 件 STL+gz 全部重建（旧版基座是实心杯体把内部 8 件全包住、码盘无刻线），必须换名否则用户端继续吃旧模型 */
 
 /* 核心资源清单：仅本页 HTML（库与模型首次访问时进运行时缓存，避免 install 过重） */
 var CORE_ASSETS=[

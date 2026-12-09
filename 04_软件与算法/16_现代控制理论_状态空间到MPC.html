@@ -11,6 +11,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("site-theme")||"light";document.documentElement.setAttribute("data-theme",t);document.documentElement.setAttribute("data-theme-early",t);}catch(e){}})();</script>
 <title>人形机器人学习站 · 现代控制理论:状态空间到 MPC</title>
+<meta name="description" content="能推导关节电机单轴状态空间模型；能用秩判据判断能控能观并按流程调 LQR；能画对象+观测器+K反馈框图并讲清分离原理与 MPC 三要素。人形机器人学习站·软件算法与升级进阶。">
+<meta property="og:title" content="人形机器人学习站 · 现代控制理论:状态空间到 MPC">
+<meta property="og:description" content="能推导关节电机单轴状态空间模型；能用秩判据判断能控能观并按流程调 LQR；能画对象+观测器+K反馈框图并讲清分离原理与 MPC 三要素。人形机器人学习站·软件算法与升级进阶。">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://cyco.top/04_软件与算法/16_现代控制理论_状态空间到MPC.html">
 <link rel="stylesheet" href="../_assets/site.css">
 <style>
   /* ===== 页面级补充样式(全部 my- 前缀,避免与全局冲突) ===== */
@@ -186,7 +191,7 @@
     <div class="my-branches">
 
       <div class="my-branch my-b1">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>📐 一、语言与建模</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>📐 一、语言与建模</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body">
           <div class="my-sub">
             <div class="my-sub-title">状态空间语言</div>
@@ -210,7 +215,7 @@
       </div>
 
       <div class="my-branch my-b2">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🔍 二、系统分析</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🔍 二、系统分析</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body">
           <div class="my-sub">
             <div class="my-sub-title">能控性与能观性</div>
@@ -233,7 +238,7 @@
       </div>
 
       <div class="my-branch my-b3">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🎯 三、状态反馈设计</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🎯 三、状态反馈设计</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body">
           <div class="my-sub">
             <div class="my-sub-title">极点配置</div>
@@ -256,7 +261,7 @@
       </div>
 
       <div class="my-branch my-b4">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>👁️ 四、状态估计</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>👁️ 四、状态估计</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body">
           <div class="my-sub">
             <div class="my-sub-title">观测器</div>
@@ -279,7 +284,7 @@
       </div>
 
       <div class="my-branch my-b5">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🚀 五、优化、预测与落地</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🚀 五、优化、预测与落地</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body">
           <div class="my-sub">
             <div class="my-sub-title">MPC 模型预测控制</div>

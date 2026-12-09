@@ -21,7 +21,7 @@ function Check($name, $ok, $detail){
 
 $pages = Get-ChildItem -Path $root -Recurse -File -Include *.html | Where-Object {
   $_.FullName -notmatch 'edge_prof|node_modules|\.git' -and $_.FullName -notmatch '\\_' -and
-  -not ($_.Name -eq 'index.html' -and $_.Directory.Parent.FullName -eq $root)   # 板块根目录的重定向 index.html 排除
+  -not ($_.Name -eq 'index.html' -and $_.Directory.Parent.FullName -eq $root)   # skip section-root redirect index.html
 }
 # pages that intentionally have no search-index entry (404 page + 05 redirect stubs + baidu verify file)
 # NOTE: keep this file ASCII-safe (PS 5.1 reads BOM-less UTF-8 as ANSI/GBK, Chinese chars get mangled)
@@ -49,13 +49,18 @@ foreach($f in $pages){
   }
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
-Check ("JS syntax (pages=" + $pages.Count + ")") ($synFail -eq 0) ($synFail.ToString() + " failed blocks")  # V2.1.17: 首参加括号——此前 PowerShell 参数解析使 OK 条件变成 $pages.Count(恒真),语法检查形同虚设
+Check ("JS syntax (pages=" + $pages.Count + ")") ($synFail -eq 0) ($synFail.ToString() + " failed blocks")  # V2.1.17: parenthesise the first arg - PowerShell arg parsing made the OK condition collapse to $pages.Count (always true), so the syntax check was a no-op
 
 # ---- 1b) external JS files syntax (site.js etc.) ----
 # 按 ES module 检查(复制到临时 .mjs,兼容 import 语法的 .js 文件)
+# 2026-12-09: the local-tools folder name below was a raw CJK literal. This file has NO
+# UTF-8 BOM, so PS 5.1 decodes it as GBK -> the regex turned into mojibake and the
+# exclusion silently stopped working (verified: UTF-8 read matches, GBK read does not).
+# The name is now assembled from char codes so it survives either decoding path.
+$localToolsName = [string]::Join('', [char]0x672C, [char]0x5730, [char]0x5DE5, [char]0x5177)
 $jsFail = 0
 $jsFiles = Get-ChildItem -Path $root -Recurse -File -Include *.js | Where-Object {
-  $_.FullName -notmatch 'edge_prof|node_modules|\.git' -and $_.FullName -notmatch '\\_本地工具\\'
+  $_.FullName -notmatch 'edge_prof|node_modules|\.git' -and $_.FullName -notmatch ('\\_' + $localToolsName + '\\')
 }
 $jsTmp = Join-Path $env:TEMP ("js_mod_check_" + [guid]::NewGuid().ToString('N') + ".mjs")
 foreach($j in $jsFiles){
@@ -317,6 +322,64 @@ if(Test-Path $c6file){
   } else { $c6detail = "LOC declaration not found" }
 }
 Check "C6 3D engine lib path" $c6ok $c6detail
+
+# ---- 14b) C21: three.js single-copy guard (V2.2.37, AUDIT A-79) ----
+# Root cause: index.html imported three from CDN while RoomEnvironment.js used a RELATIVE
+# import to the local lib -> two different URLs = two full downloads (1.21MB each) + two
+# unrelated module instances. Guard: (a) every LOCAL three reference must point at the min
+# build, (b) index.html must not preload a CDN three alongside the local one.
+$c21bad = @()
+$libDir = Join-Path $root (Join-Path $d3dir3 ("lib" + [char]92 + "addons"))
+if(Test-Path $libDir){
+  Get-ChildItem -Path $libDir -Recurse -File -Filter *.js | ForEach-Object {
+    $t = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8)
+    # relative import to the NON-min build is the defect
+    if($t -match "from\s+['""]\.\./\.\./three\.module\.js['""]"){
+      $c21bad += ($_.Name + ": imports non-min three.module.js")
+    }
+  }
+}
+$localRefs = @(
+  (Join-Path $root ("index.html")),
+  (Join-Path $root (Join-Path $d3dir3 ("js" + [char]92 + "app.module.js"))),
+  (Join-Path $root (Join-Path $d3dir3 "lib" + [char]92 + "orbit-kit.js"))
+)
+foreach($f in $localRefs){
+  if(-not (Test-Path $f)){ continue }
+  $t = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8)
+  # any LOCAL (non-http) reference to the non-min build
+  foreach($mm in [regex]::Matches($t, "['""](?!https?:)([^'""]*?)three\.module\.js['""]")){
+    $c21bad += ((Split-Path $f -Leaf) + ": local ref to non-min build -> " + $mm.Groups[1].Value)
+  }
+}
+# index.html must not preload CDN three together with local (double download)
+$idx = [IO.File]::ReadAllText((Join-Path $root "index.html"), [Text.Encoding]::UTF8)
+$cdnPre = ([regex]::Matches($idx, 'modulepreload[^>]*https?://[^"]*three')).Count
+if($cdnPre -gt 0){ $c21bad += "index.html: preloads CDN three (double download)" }
+Check "C21 three single copy" ($c21bad.Count -eq 0) ($c21bad.Count.ToString() + " issues")
+$c21bad | Select-Object -First 8 | ForEach-Object { Write-Host ("   THREE: " + $_) }
+
+# ---- 14c) C22: role=button keyboard reachability (V2.2.37) ----
+# Non-semantic elements carrying onclick are unreachable by keyboard unless they get
+# role="button" + tabindex="0". The Enter/Space trigger itself lives in site.js
+# (initRoleButtonKeys, delegated), so this only guards the static attributes.
+$c22bad = @()
+$c22n = 0
+foreach($f in $indexablePages){
+  $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+  foreach($mm in [regex]::Matches($t, '<(div|span|li|p|td|section)\b[^>]*\sonclick\s*=\s*"[^"]*"[^>]*>')){
+    $tag = $mm.Value
+    # skip matches that are actually inside a JS string literal (3D page builds these)
+    if($tag -match '\+\s*' -or $tag -match 'html\s*\+=') { continue }
+    $c22n++
+    if($tag -notmatch '\brole\s*=' -or $tag -notmatch '\btabindex\s*='){
+      $ln = ($t.Substring(0, $mm.Index) -split "`n").Count
+      $c22bad += ((Split-Path $f.FullName -Leaf) + ":" + $ln + " onclick without role+tabindex")
+    }
+  }
+}
+Check "C22 role=button reachability" ($c22bad.Count -eq 0) ($c22n.ToString() + " onclick elements, " + $c22bad.Count.ToString() + " unreachable")
+$c22bad | Select-Object -First 8 | ForEach-Object { Write-Host ("   A11Y: " + $_) }
 
 # ---- 15) C7: privacy scan before deploy (V2.1.18) ----
 # delegates to node script (cross-env reliable): API-key shapes / win user paths / private IPs / unknown emails / mobiles
@@ -581,6 +644,137 @@ Get-ChildItem -Path $root -Recurse -Filter *.html -File | ForEach-Object {
 }
 Check "C17 no >500KB sync lib script" ($c17bad.Count -eq 0) ($c17n.ToString() + " local lib refs scanned")
 $c17bad | Select-Object -First 8 | ForEach-Object { Write-Host ("   HEAVY: " + $_) }
+
+# ---- C19: every sitemap page must carry description / og:title / canonical (2026-12-09) ----
+# Before this guard only 5 of 122 pages had a meta description and 0 had canonical,
+# so search engines and social cards got no summary. Pages listed in sitemap.xml are
+# the indexable surface, so they are the ones that must be complete.
+# Scope is sitemap-driven on purpose: it avoids hardcoding non-ASCII folder names here
+# (this file must stay ASCII-only for PS 5.1).
+$c19bad = @()
+$c19n = 0
+$sitemapPath = Join-Path $root 'sitemap.xml'
+if (Test-Path $sitemapPath) {
+  $smTxt = [IO.File]::ReadAllText($sitemapPath, [Text.Encoding]::UTF8)
+  foreach ($m in [regex]::Matches($smTxt, '<loc>([^<]+)</loc>')) {
+    $loc = $m.Groups[1].Value
+    $rel = [uri]::UnescapeDataString($loc) -replace '^https?://[^/]+/', ''
+    if ([string]::IsNullOrEmpty($rel)) { continue }
+    $fp = Join-Path $root ($rel -replace '/', [IO.Path]::DirectorySeparatorChar)
+    if (-not (Test-Path $fp)) { continue }
+    $c19n++
+    $t = [IO.File]::ReadAllText($fp, [Text.Encoding]::UTF8)
+    $miss = @()
+    if ($t -notmatch '<meta\s+name="description"\s+content="[^"]{10,}"') { $miss += 'description' }
+    if ($t -notmatch '<meta\s+property="og:title"\s+content="[^"]+"') { $miss += 'og:title' }
+    if ($t -notmatch '<link\s+rel="canonical"\s+href="[^"]+"') { $miss += 'canonical' }
+    if ($miss.Count -gt 0) { $c19bad += ($rel + ' -> missing ' + ($miss -join ',')) }
+  }
+}
+Check "C19 seo meta on sitemap pages" ($c19bad.Count -eq 0) ($c19n.ToString() + " pages checked, " + $c19bad.Count.ToString() + " incomplete")
+$c19bad | Select-Object -First 10 | ForEach-Object { Write-Host ("   SEO: " + $_) }
+
+# ---- C20: script encoding guard (A-94, 2026-12-09) ----
+# Two real failures were found and fixed:
+#  1) .bat files are parsed by cmd.exe using the OEM code page (936/GBK on zh-CN).
+#     A no-BOM UTF-8 .bat with a CJK path literal cannot find its target .ps1.
+#     Verified: same probe -> "MISSING" without chcp, "FOUND" with "chcp 65001".
+#  2) A no-BOM UTF-8 .ps1 is decoded as GBK by PS 5.1, so a CJK literal inside a
+#     -notmatch regex turned into mojibake and the exclusion silently stopped working.
+# Rule: .bat must either contain "chcp 65001" or be pure ASCII;
+#       no-BOM .ps1 must not contain CJK on non-comment lines.
+$c20bad = @()
+$c20n = 0
+$allScripts = Get-ChildItem -Path $root -Recurse -File -Include *.ps1, *.bat | Where-Object {
+  $_.FullName -notmatch 'node_modules'
+}
+foreach ($s in $allScripts) {
+  $c20n++
+  $bytes = [IO.File]::ReadAllBytes($s.FullName)
+  $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+  $txt = [Text.Encoding]::UTF8.GetString($bytes)
+  $rel = $s.FullName.Substring($root.Length + 1)
+  # count lines containing non-ASCII bytes
+  $nonAscii = @($txt -split "`n" | Where-Object { $_ -match '[^\x00-\x7F]' })
+  if ($s.Extension -eq '.bat') {
+    if ($nonAscii.Count -gt 0 -and $txt -notmatch 'chcp\s+65001') {
+      $c20bad += ($rel + ' -> .bat has CJK but no "chcp 65001"')
+    }
+  } elseif (-not $hasBom) {
+    # no-BOM .ps1: CJK allowed only on comment lines
+    $codeCjk = @($nonAscii | Where-Object { $_.TrimStart() -notmatch '^#' })
+    if ($codeCjk.Count -gt 0) {
+      $c20bad += ($rel + ' -> no-BOM .ps1 has CJK on ' + $codeCjk.Count.ToString() + ' code line(s)')
+    }
+  }
+}
+Check "C20 script encoding guard" ($c20bad.Count -eq 0) ($c20n.ToString() + " scripts scanned, " + $c20bad.Count.ToString() + " risky")
+$c20bad | Select-Object -First 12 | ForEach-Object { Write-Host ("   ENC: " + $_) }
+
+# ---- C23: BOM dependency guard (V2.2.37, closes the A-94 leftover) ----
+# Context: 10 .ps1 files carry a UTF-8 BOM *and* CJK literals on code lines
+# (e.g. the regex in release.ps1 line 20, the log filename in the local verify
+# server). PS 5.1 reads BOM files as UTF-8, so they are correct today -- but the
+# BOM is fragile: an editor "save as UTF-8 (no BOM)", a git filter, or a formatter
+# can strip it silently, at which point the CJK literals turn into GBK mojibake and
+# the script breaks in a way that looks unrelated to the file that changed.
+# We do NOT strip these BOMs (that would break them right now). Instead we pin the
+# exact set of files that are allowed to be BOM+CJK, so losing a BOM is reported
+# here instead of surfacing as a mystery runtime failure.
+# Pinned by BASENAME. Kept as [char]0xXXXX escapes because this file itself must stay
+# ASCII-only (C20 enforces it): each CJK char is spelled out to avoid a self-violation.
+$c23expected = @(
+  'server.ps1',
+  'check-js.ps1',
+  ([string]::Join('', [char]0x44, [char]0x72, [char]0x61, [char]0x63, [char]0x6F, [char]0x8F6C, [char]0x6362, [char]0x670D, [char]0x52A1, [char]0x5668, [char]0x2E, [char]0x70, [char]0x73, [char]0x31)),  # DracoConvertServer.ps1
+  'extract-scripts.ps1',
+  ([string]::Join('', [char]0x58, [char]0x31, [char]0x5927, [char]0x96F6, [char]0x4EF6, [char]0x51CF, [char]0x9762, [char]0x2E, [char]0x70, [char]0x73, [char]0x31)),  # X1LargePartDecimate.ps1
+  '_diag.ps1',
+  ([string]::Join('', [char]0x53D1, [char]0x7248, [char]0x2E, [char]0x70, [char]0x73, [char]0x31)),  # release.ps1
+  ([string]::Join('', [char]0x6279, [char]0x91CF, [char]0x538B, [char]0x7F29, [char]0x53, [char]0x54, [char]0x4C, [char]0x4E3A, [char]0x67, [char]0x7A, [char]0x2E, [char]0x70, [char]0x73, [char]0x31)),  # batchSTL2gz.ps1
+  ([string]::Join('', [char]0x672C, [char]0x5730, [char]0x9A8C, [char]0x8BC1, [char]0x670D, [char]0x52A1, [char]0x5668, [char]0x2E, [char]0x70, [char]0x73, [char]0x31)),  # localVerifyServer.ps1
+  ([string]::Join('', [char]0x6821, [char]0x9A8C, [char]0x58, [char]0x31, [char]0x6A21, [char]0x578B, [char]0x2E, [char]0x70, [char]0x73, [char]0x31))   # verifyX1Model.ps1
+)
+# Resolve to real relative paths by basename match against the scanned script list.
+$c23bad = @()
+$c23n = 0
+foreach ($s in $allScripts) {
+  if ($s.Extension -ne '.ps1') { continue }
+  $bytes = [IO.File]::ReadAllBytes($s.FullName)
+  $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+  $txt = [Text.Encoding]::UTF8.GetString($bytes)
+  $rel = $s.FullName.Substring($root.Length + 1)
+  $lines = @($txt -split "`n")
+  $codeCjk = @($lines | Where-Object { $_ -match '[^\x00-\x7F]' -and $_.TrimStart() -notmatch '^#' })
+  if ($hasBom -and $codeCjk.Count -gt 0) {
+    $c23n++
+    # a BOM+CJK file is only acceptable while it is on the pinned list
+    $base = [IO.Path]::GetFileName($s.FullName)
+    if ($c23expected -notcontains $base) {
+      $c23bad += ($rel + ' -> NEW BOM+CJK file (not on pinned list): convert CJK to ASCII or add it here')
+    }
+  } elseif ((-not $hasBom) -and $codeCjk.Count -eq 0) {
+    # previously pinned file lost its BOM and still has no CJK -> fine, nothing to say
+  }
+}
+# Also: a pinned file that LOST its BOM while keeping CJK code lines is caught by C20
+# (no-BOM .ps1 must not have CJK code lines), so no duplicate check needed here.
+Check "C23 BOM dependency pinned" ($c23bad.Count -eq 0) ($c23n.ToString() + " BOM+CJK files pinned, " + $c23bad.Count.ToString() + " unpinned")
+$c23bad | Select-Object -First 8 | ForEach-Object { Write-Host ("   BOM: " + $_) }
+
+# ---- C24: code-block highlight invariants (V2.2.37, closes first-round leftover 3) ----
+# Round 1 shipped syntax highlighting with manual eyeballing only. This guards the
+# invariants that make it safe: veto rules for diagrams/formulas, ratio-based
+# box-drawing test, mermaid skip, and a copy path that excludes the button text.
+# End-to-end behaviour is still covered by _blender-scripts/verify_code.py.
+$c24tool = Join-Path $root ("_" + [string]::Join('', [char]0x672C, [char]0x5730, [char]0x5DE5, [char]0x5177) + [char]92 + [string]::Join('', [char]0x68C0, [char]0x67E5, [char]0x4EE3, [char]0x7801, [char]0x5757, [char]0x9AD8, [char]0x4EAE) + ".js")
+if(Test-Path $c24tool){
+  $c24out = & node $c24tool 2>&1
+  Check "C24 code highlight invariants" ($LASTEXITCODE -eq 0) (($c24out | Select-Object -First 1).ToString())
+  $c24out | Select-Object -First 8 | ForEach-Object { Write-Host ("   " + $_) }
+} else {
+  Check "C24 code highlight invariants" $false "tool not found"
+}
 
 Write-Host ""
 if($fail -eq 0){ Write-Host "ALL CHECKS PASSED"; exit 0 }

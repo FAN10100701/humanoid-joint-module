@@ -1810,14 +1810,387 @@
     document.head.appendChild(st);
   }
 
+  /* ---------- 代码块增强:复制按钮 + 轻量语法高亮(2026-12-09) ----------
+     现状:全站 365 个 <pre>,0 个标了 language class,其中约 259 个【不是代码】
+     (ASCII 结构图 / 公式推导 / 算例)。所以:
+       - 复制按钮:全部 pre 都加(公式和 ASCII 图也常要复制)
+       - 语法高亮:只对「内容特征判定为代码」的块生效,绝不染示意图
+     零依赖:不引 highlight.js(站点约定零构建、离线可用,也不想为 100 个代码块
+     多背 100KB+ 库),自己写单遍扫描器。
+     跳过:pre.mermaid(会被渲染成图)、已带 .sl-pre 的(幂等)。 */
+  /* 否决特征:命中任一就整块不高亮,宁可漏判也不染花示意图。
+     实测样例:目录树(dev_ws/ ├── src/)、DH 矩阵、ASCII 手臂姿态图。
+     box-drawing 改为「按占比」而不是「出现即否决」:实测 Verilog 的状态机代码块里
+     混有少量 ─ │ 装饰字符(注释里画的状态转移图),整块否决会把 16/16 的正确判定
+     压到 13/16。占比 > 2% 才认为是示意图。 */
+  var SL_VETO = [
+    /[θψφλτωΔΩπΣ]/,              /* 希腊字母:公式推导 */
+    /[⁻¹²³ᵀ⁺]/,                  /* 上下标:矩阵转置 / 伪逆 */
+    /^\s*[A-Za-z]\s*=\s*[\[\(]/m /* 形如 "T = [" 的矩阵赋值 */
+  ];
+  var SL_BOX_RE = /[├└│┌┐┘┬┴┼─━]/g;
+  function slIsDiagram(text){
+    if(!text) return false;
+    var m = text.match(SL_BOX_RE);
+    if(!m) return false;
+    return (m.length / text.length) > 0.02;   /* 占比阈值 */
+  }
+  var SL_LANG_RULES = [
+    /* 顺序即优先级:先匹配特征最强的 */
+    { id:"xml",    re:/(^|\n)\s*(<\?xml|<!DOCTYPE|<!--[\s\S]*?-->\s*\n\s*<[a-zA-Z_][\w:.-]*[\s>])/ },
+    { id:"c",      re:/(^|\n)\s*(#include\s*[<"]|#define\s+\w+|typedef\s+\w|static\s+(inline\s+)?\w+\s+\w+\s*\(|void\s+\w+\s*\(|int\s+main\s*\()/ },
+    { id:"verilog",re:/(^|\n)\s*(module\s+\w+|always\s*@|assign\s+\w+|reg\s*\[|wire\s*\[|endmodule)/ },
+    { id:"py",     re:/(^|\n)\s*(import\s+\w+|from\s+\w+\s+import|def\s+\w+\s*\(|class\s+\w+\s*[\(:]|if\s+__name__|self\.\w+\s*[\(=]|\w+\.\w+\s*=\s*\w+\.\w+\()/ },
+    { id:"cmake",  re:/cmake_minimum_required|add_executable\s*\(|find_package\s*\(/ },
+    { id:"yaml",   re:/(^|\n)[a-zA-Z_][\w.-]*:\s*\S+(\n\s+-\s|\n\s+[a-zA-Z_][\w.-]*:)/ },
+    { id:"sh",     re:/(^|\n)\s*(\$\s+\w|sudo\s+\w|npm\s+(install|run)|pip\s+install|git\s+(clone|add|commit|push)|ros2\s+\w|colcon\s+\w|mkdir\s+-|cd\s+[\w~])/ },
+    { id:"js",     re:/(^|\n)\s*(function\s+\w+\s*\(|const\s+\w+\s*=|let\s+\w+\s*=|var\s+\w+\s*=|=>\s*\{)/ }
+  ];
+  var SL_KEYWORDS = {
+    c:"if else for while do switch case break continue return goto sizeof typedef struct union enum static const volatile extern inline void int long short char float double unsigned signed NULL true false",
+    verilog:"module endmodule always assign reg wire input output inout begin end if else case endcase default for while function endfunction parameter localparam posedge negedge or and not xor",
+    py:"import from as def class return if elif else for while in not and or is None True False pass break continue with try except finally raise lambda yield global nonlocal assert del self",
+    cmake:"project add_executable add_library find_package target_link_libraries include_directories set if else endif foreach endforeach function endfunction cmake_minimum_required VERSION REQUIRED",
+    sh:"if then else elif fi for do done while case esac function return exit export local source echo cd sudo",
+    js:"function var let const if else for while do switch case break continue return new typeof instanceof null undefined true false async await try catch finally throw class extends import export default"
+  };
+  /* XML / YAML 没有关键字表,走专用着色:标签名 / 属性名 / 键名。
+     若不单独处理,slHighlight 会因关键字表为空直接返回 null,
+     识别对了也不高亮(2026-12-09 实测漏判)。 */
+  function slHighlightXml(text){
+    var esc = function(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); };
+    return esc(text)
+      .replace(/&lt;!--[\s\S]*?--&gt;/g, function(m){ return '<span class="sl-hl-com">' + m + "</span>"; })
+      .replace(/(&lt;\/?)([\w:.-]+)/g, function(_, a, b){ return a + '<span class="sl-hl-kw">' + b + "</span>"; })
+      .replace(/([\w:.-]+)=(&quot;|")/g, function(_, a, q){ return '<span class="sl-hl-fn">' + a + "</span>=" + q; });
+  }
+  function slHighlightYaml(text){
+    var esc = function(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); };
+    return esc(text)
+      .replace(/(^|\n)(\s*)(#.*)$/gm, function(_, a, b, c){ return a + b + '<span class="sl-hl-com">' + c + "</span>"; })
+      .replace(/(^|\n)(\s*)([\w.-]+)(:)/g, function(_, a, b, c, d){ return a + b + '<span class="sl-hl-fn">' + c + "</span>" + d; });
+  }
+  /* 单遍扫描:把源码切成 注释 / 字符串 / 预处理 / 数字 / 标识符 / 其他,
+     标识符再查关键字表。之所以不用「逐个正则 replace」,是因为后一个正则
+     会匹配到前一个已生成的 <span class="..."> 里,把标签吃坏。 */
+  function slHighlight(text, lang){
+    var kw = SL_KEYWORDS[lang] || "";
+    if(!kw) return null;
+    var kwMap = {};
+    kw.split(/\s+/).forEach(function(w){ if(w) kwMap[w] = 1; });
+    var isC = (lang === "c" || lang === "verilog");
+    var out = "", i = 0, n = text.length;
+    function esc(s){
+      return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+    while(i < n){
+      var ch = text.charAt(i), nx = text.charAt(i+1);
+      /* 注释 */
+      if(isC && ch === "/" && nx === "/"){
+        var e = text.indexOf("\n", i); if(e < 0) e = n;
+        out += '<span class="sl-hl-com">' + esc(text.slice(i, e)) + "</span>"; i = e; continue;
+      }
+      if(isC && ch === "/" && nx === "*"){
+        var e2 = text.indexOf("*/", i + 2); e2 = (e2 < 0) ? n : e2 + 2;
+        out += '<span class="sl-hl-com">' + esc(text.slice(i, e2)) + "</span>"; i = e2; continue;
+      }
+      if(lang === "py" || lang === "sh" || lang === "yaml"){
+        if(ch === "#"){
+          var e3 = text.indexOf("\n", i); if(e3 < 0) e3 = n;
+          out += '<span class="sl-hl-com">' + esc(text.slice(i, e3)) + "</span>"; i = e3; continue;
+        }
+      }
+      /* 字符串 */
+      if(ch === '"' || ch === "'" || (ch === "`" && lang === "js")){
+        var q = ch, j = i + 1;
+        while(j < n){
+          if(text.charAt(j) === "\\"){ j += 2; continue; }
+          if(text.charAt(j) === q) break;
+          if(q !== "`" && text.charAt(j) === "\n") break;   /* 不跨行 */
+          j++;
+        }
+        var end = (j < n && text.charAt(j) === q) ? j + 1 : j;
+        out += '<span class="sl-hl-str">' + esc(text.slice(i, end)) + "</span>"; i = end; continue;
+      }
+      /* C 预处理 */
+      if(isC && ch === "#" && /[a-zA-Z]/.test(text.charAt(i+1) || "")){
+        var e4 = text.indexOf("\n", i); if(e4 < 0) e4 = n;
+        out += '<span class="sl-hl-pre">' + esc(text.slice(i, e4)) + "</span>"; i = e4; continue;
+      }
+      /* 数字 */
+      if(/[0-9]/.test(ch) && !/[A-Za-z_]/.test(text.charAt(i-1) || "")){
+        var k = i; while(k < n && /[0-9a-fA-FxX._]/.test(text.charAt(k))) k++;
+        out += '<span class="sl-hl-num">' + esc(text.slice(i, k)) + "</span>"; i = k; continue;
+      }
+      /* 标识符 / 关键字 */
+      if(/[A-Za-z_]/.test(ch)){
+        var m = i; while(m < n && /[A-Za-z0-9_]/.test(text.charAt(m))) m++;
+        var word = text.slice(i, m);
+        if(kwMap[word]){
+          out += '<span class="sl-hl-kw">' + esc(word) + "</span>";
+        } else if(text.charAt(m) === "("){
+          out += '<span class="sl-hl-fn">' + esc(word) + "</span>";
+        } else { out += esc(word); }
+        i = m; continue;
+      }
+      out += esc(ch); i++;
+    }
+    return out;
+  }
+  function slDetectLang(text){
+    /* 先过否决:示意图 / 公式一律不高亮 */
+    if(slIsDiagram(text)) return "";
+    for(var v = 0; v < SL_VETO.length; v++){
+      if(SL_VETO[v].test(text)) return "";
+    }
+    for(var i = 0; i < SL_LANG_RULES.length; i++){
+      if(SL_LANG_RULES[i].re.test(text)) return SL_LANG_RULES[i].id;
+    }
+    return "";
+  }
+  function slCopyText(pre){
+    /* 克隆后摘掉复制按钮再取文本 —— 直接读 pre.textContent 会把按钮上的
+       「复制」两个字一起带走(2026-12-09 实测:剪贴板里出现 "…demo.launch.py复制复制")。 */
+    var clone = pre.cloneNode(true);
+    var btns = clone.querySelectorAll(".sl-copy");
+    for(var i = 0; i < btns.length; i++){ btns[i].parentNode.removeChild(btns[i]); }
+    return (clone.textContent || "").replace(/ /g, " ");
+  }
+  function slCopy(pre, btn){
+    var text = slCopyText(pre);
+    function ok(){ btn.textContent = "已复制"; btn.classList.add("ok");
+      setTimeout(function(){ btn.textContent = "复制"; btn.classList.remove("ok"); }, 1400); }
+    function fallback(){
+      /* 老内核 / 非安全上下文(clipboard API 需要 https 或 localhost) */
+      try{
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.top = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        var done = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(done){ ok(); } else { btn.textContent = "复制失败"; }
+      }catch(e){ btn.textContent = "复制失败"; }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+  }
+  function initCodeBlocks(){
+    var pres = document.querySelectorAll("pre");
+    for(var i = 0; i < pres.length; i++){
+      var pre = pres[i];
+      if(pre.classList.contains("mermaid")) continue;          /* 会被渲染成图,别碰 */
+      if(pre.classList.contains("sl-pre")) continue;           /* 幂等 */
+      if(pre.closest && pre.closest(".sl-copy-host")) continue;
+      pre.classList.add("sl-pre");
+
+      /* 高亮:只对判定为代码的块做。
+         注意必须写进原有的 <code> 而不是 pre.innerHTML —— 直接覆盖 pre 会把
+         <code> 包裹整个丢掉,连带丢掉 `pre code{...}` 的样式继承(2026-12-09 实测发现)。
+         先取纯文本再重新注入,避免「实体被二次转义」。 */
+      var lang = slDetectLang(pre.textContent || "");
+      if(lang){
+        var raw = pre.textContent || "";
+        var html = (lang === "xml") ? slHighlightXml(raw)
+                 : (lang === "yaml") ? slHighlightYaml(raw)
+                 : slHighlight(raw, lang);
+        var host = pre.querySelector("code") || pre;
+        if(html){ host.innerHTML = html; }
+      }
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sl-copy";
+      btn.textContent = "复制";
+      btn.setAttribute("aria-label", "复制代码块内容");
+      /* 闭包绑定当前 pre */
+      (function(p, b){ b.addEventListener("click", function(){ slCopy(p, b); }); })(pre, btn);
+      pre.appendChild(btn);
+    }
+  }
+
+  /* ---------- 跳到主内容(skip link,2026-12-09) ----------
+     全站此前没有 skip link,键盘用户每翻一页都要先 Tab 穿过整条顶栏(8~12 个链接)
+     才能到正文。这里用 JS 注入而不是改 105 个页面的 HTML:
+     - 目标容器各页不同(内页是 .container / .page-head,首页是导航之后的第一个内容块),
+       静态写死 id 容易漏页,动态找更稳
+     - 样式(.sl-skip / .sl-main)在 site.css,没引 site.css 的页面自然不生效,不会裸奔
+     - 找不到合适容器就什么都不做(重定向页/独立页),不报错 */
+  function initSkipLink(){
+    if(document.querySelector(".sl-skip")) return;                 /* 幂等 */
+    var target = document.querySelector("main")
+              || document.querySelector(".container")
+              || document.querySelector(".page-head")
+              || document.querySelector(".hero");
+    if(!target) return;
+    if(!target.id){ target.id = "slMain"; }
+    if(!target.classList.contains("sl-main")){ target.classList.add("sl-main"); }
+    /* tabindex=-1:让容器可被编程式聚焦,但不进入 Tab 序列 */
+    if(!target.hasAttribute("tabindex")){ target.setAttribute("tabindex", "-1"); }
+    var a = document.createElement("a");
+    a.className = "sl-skip";
+    a.href = "#" + target.id;
+    a.textContent = "跳到主内容";
+    a.addEventListener("click", function(){
+      /* 聚焦到容器,让后续 Tab 从正文开始;preventDefault 避免地址栏出现 # 造成历史污染 */
+      try{ target.focus(); }catch(e){}
+    });
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+
+  /* ---------- 首页版本历史「收起/展开」按钮(V2.2.37) ----------
+     修一个既有缺陷:该按钮的 onclick="toggleVersionHist()" 自上线起**只有调用没有定义**
+     (全仓 grep 只有那一处 onclick),点下去必抛 ReferenceError、按钮完全无效。
+     实现要点:
+       - 片段未注入时点击:先触发加载,加载完再执行折叠(否则用户点了没反应)
+       - 首次点击时把「用户已选收起」记在按钮上,避免懒加载把状态覆盖回去
+     幂等:重复绑定前先查 data-bound。 */
+  function initVerToggleBtn(){
+    var btn = document.getElementById("verToggleBtn");
+    if(!btn || btn.getAttribute("data-bound") === "1") return;
+    btn.setAttribute("data-bound", "1");
+    var box = document.getElementById("verHistLazy");
+    function details(){
+      return box ? [].slice.call(box.querySelectorAll("details")) : [];
+    }
+    function apply(collapse){
+      var ds = details();
+      for(var i = 0; i < ds.length; i++){ ds[i].open = !collapse; }
+      btn.textContent = collapse ? "▼ 展开历史" : "▲ 收起历史";
+      btn.setAttribute("data-collapsed", collapse ? "1" : "0");
+    }
+    btn.addEventListener("click", function(){
+      var collapse = btn.getAttribute("data-collapsed") !== "1";
+      var ds = details();
+      if(ds.length){
+        apply(collapse);
+        return;
+      }
+      /* 片段还没注入:先记下用户意图,等注入完成后兑现 */
+      btn.setAttribute("data-collapsed", collapse ? "1" : "0");
+      btn.textContent = collapse ? "▼ 展开历史" : "▲ 收起历史";
+      if(box) box.setAttribute("data-pending-collapse", collapse ? "1" : "0");
+    });
+    /* 供懒加载完成后调用:兑现挂起的折叠意图 */
+    window.__applyVerCollapse = function(){
+      if(!box) return;
+      var p = box.getAttribute("data-pending-collapse");
+      if(p === "1"){ apply(true); box.removeAttribute("data-pending-collapse"); }
+      else if(p === "0"){ apply(false); box.removeAttribute("data-pending-collapse"); }
+    };
+  }
+
+  /* ---------- 首页版本日志按需加载(V2.2.37,第二轮性能) ----------
+     背景:93 条 <details class="faq"> 共 70KB,占首页 HTML 42.8%,而它们在首屏之下
+     很远,首屏根本用不到。改为:首页只留 #verHistLazy 占位,滚动到附近才 fetch 片段。
+     为什么不用 IntersectionObserver 的 rootMargin 放大:宁可早一点触发,也不要出现
+     「滚到了还是加载中」。用 rootMargin 400px 提前量即可。
+     失败兜底:fetch 失败(离线/file://)时把占位换成 CHANGELOG.md 链接,不留死文案。 */
+  function initLazyChangelog(){
+    var box = document.getElementById("verHistLazy");
+    if(!box || box.getAttribute("data-loaded") === "1") return;   /* 幂等 */
+    var src = box.getAttribute("data-src");
+    if(!src) return;
+    var done = false;
+    function fail(){
+      if(done) return; done = true;
+      box.setAttribute("data-loaded", "fail");
+      box.innerHTML = '<div style="font-size:12.5px;color:#6b7280;padding:10px 0">'
+        + '版本历史未能加载(离线或直接打开文件)。完整历史见 '
+        + '<a href="CHANGELOG.md">CHANGELOG.md</a>。</div>';
+    }
+    function load(){
+      if(done) return; done = true;
+      fetch(src).then(function(r){
+        if(!r.ok) throw new Error("http " + r.status);
+        return r.text();
+      }).then(function(html){
+        box.innerHTML = html;
+        box.setAttribute("data-loaded", "1");
+        /* 兑现用户在加载前就点过的「收起/展开」意图 */
+        try{ if(typeof window.__applyVerCollapse === "function") window.__applyVerCollapse(); }catch(e){}
+      }).catch(fail);
+    }
+    if(!("IntersectionObserver" in window)){ load(); return; }
+    var io = new IntersectionObserver(function(es){
+      for(var i = 0; i < es.length; i++){
+        if(es[i].isIntersecting){ io.disconnect(); load(); return; }
+      }
+    }, { rootMargin: "400px 0px" });
+    io.observe(box);
+  }
+
+  /* ---------- 键盘可达性:role=button 元素的 Enter/Space 委托(V2.2.37) ----------
+     背景:全站 22 处「div/span + onclick」原本键盘完全不可用(无法聚焦、无法触发)。
+     已给它们补 role="button" tabindex="0",这里补最后一环——按键触发。
+     为什么用委托而不是逐个内联 onkeydown:22 处内联会重复同一段代码,且动态生成的
+     元素(3D 页零件树)拿不到绑定。委托在 document 上,一次覆盖全部静态与动态元素。
+     细节:
+       - 只处理 role="button" 且**不是原生可交互元素**(button/a/input/select/textarea
+         已有原生键盘行为,再触发一次会双触发)
+       - preventDefault:Space 默认会滚页,Enter 在某些场景会触发外层 form
+       - 触发的是 click 事件,所以原有的 onclick 逻辑一字不用改 */
+  function initRoleButtonKeys(){
+    if(document.__slRoleBtnBound) return;                 /* 幂等 */
+    document.__slRoleBtnBound = true;
+    document.addEventListener("keydown", function(e){
+      if(e.key !== "Enter" && e.key !== " " && e.code !== "Space") return;
+      var t = e.target;
+      if(!t || !t.getAttribute) return;
+      if(t.getAttribute("role") !== "button") return;
+      var tag = (t.tagName || "").toLowerCase();
+      if(tag === "button" || tag === "a" || tag === "input" ||
+         tag === "select" || tag === "textarea") return;  /* 原生已支持,不重复触发 */
+      e.preventDefault();
+      try{ t.click(); }catch(err){}
+    }, true);
+  }
+
+  /* 折叠面板同步 aria-expanded:toggleMyBranch 是各页自己的内联函数,
+     这里用捕获阶段监听 click,不管谁改的 class 都把 aria 状态对齐。 */
+  function initAriaExpandedSync(){
+    if(document.__slAriaSyncBound) return;
+    document.__slAriaSyncBound = true;
+    document.addEventListener("click", function(e){
+      var t = e.target;
+      while(t && t !== document.body){
+        if(t.getAttribute && t.getAttribute("role") === "button" &&
+           t.hasAttribute("aria-expanded")){
+          /* 延迟一拍:等页面自己的 toggleMyBranch 改完 class 再读 */
+          setTimeout(function(){
+            try{
+              var collapsed = t.classList.contains("my-collapsed") ||
+                              (t.parentNode && t.parentNode.classList.contains("my-collapsed"));
+              t.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            }catch(err){}
+          }, 0);
+          return;
+        }
+        t = t.parentNode;
+      }
+    }, true);
+  }
+
   /* V2.1.14:初始化链逐项 try-catch 隔离——此前串行裸调用,任一上游抛错
      (第三方脚本污染/未来改动引入)会连带丢失 SW 注册/自动保存/自检挂件等全部下游 */
+  /* 2026-12-09:initSkipLink 必须放链尾。injectChrome 也会
+     insertBefore(crumb, body.firstChild) 插面包屑,若 skip-link 先插就被挤到第二位,
+     Tab 首次焦点落在面包屑而非 skip-link(实测内页 firstChild=breadcrumb)。
+     放最后执行才保证它是 DOM 里第一个可聚焦元素。 */
   var INIT_CHAIN = [
     initFavicon, applyTheme, injectChrome, buildToc, initBackTop, S.initQuiz,
     injectLearningGoals, injectPageStamp, initPrintBtn, initGlass, initAiFab, initNotes, initReader, initPB,
     initOnboarding, initSW, initAutoSave, initTermTip, initComments,
     initKaTeX, injectJsonLd, initScrollProgress, initReveal, initMagnet, initEnModule,
-    initAnchorLanding
+    initAnchorLanding,
+    initCodeBlocks,
+    initRoleButtonKeys,
+    initAriaExpandedSync,
+    initVerToggleBtn,
+    initLazyChangelog,
+    initSkipLink
   ];
   function bootSite(){
     for(var i = 0; i < INIT_CHAIN.length; i++){

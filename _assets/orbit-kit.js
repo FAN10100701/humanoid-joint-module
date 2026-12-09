@@ -22,7 +22,7 @@ window.OrbitKit = (function(){
   }
   async function loadThree(loadTxt){
     var urls = [
-      "../../00_3D解剖/lib/three.module.js",
+      "../../00_3D解剖/lib/three.module.min.js",
       "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js",
       "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
       "https://unpkg.com/three@0.160.0/build/three.module.js"

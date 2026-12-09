@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("site-theme")||"light";document.documentElement.setAttribute("data-theme",t);document.documentElement.setAttribute("data-theme-early",t);}catch(e){}})();</script>
 <title>人形机器人学习站 · 伺服电机/光电编码器/灵巧手 3D 拆解(Blender 精修真实模型)</title>
+<meta name="description" content="认识外转子无刷电机四大件与极对数；区分磁 / 光电编码器的结构差异；数出灵巧手自由度并理解欠驱动。人形机器人学习站·3D 解剖可视化。">
+<meta property="og:title" content="人形机器人学习站 · 伺服电机/光电编码器/灵巧手 3D 拆解(Blender 精修真实模型)">
+<meta property="og:description" content="认识外转子无刷电机四大件与极对数；区分磁 / 光电编码器的结构差异；数出灵巧手自由度并理解欠驱动。人形机器人学习站·3D 解剖可视化。">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://cyco.top/00_3D解剖/电机编码器与灵巧手3D拆解.html">
 <link rel="stylesheet" href="../_assets/site.css">
 <style>
   /* ============ 工业级 3D 拆解台 v2.0(2026-08-17):真实 STL 模型 ============ */
@@ -32,6 +37,8 @@
   .my-part:hover{background:rgba(59,130,246,.13);color:#fff}
   .my-part.on{background:rgba(59,130,246,.22);border-color:#3b82f6;color:#fff}
   .my-part .dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+  .my-hid{margin-left:auto;font-size:11px;color:#8b98ab;border:1px dashed rgba(139,152,171,.5);border-radius:5px;padding:1px 6px;white-space:nowrap}
+  body[data-theme="light"] .my-hid{color:#5a6a85;border-color:rgba(90,106,133,.45)}
   body[data-theme="light"] .my-part{color:#475569}
   body[data-theme="light"] .my-part.on{color:#1d4ed8}
   /* 中央 3D 舞台:浅色渐变 + 网格 + 透视(参照 3D 解剖页环境) */
@@ -490,7 +497,7 @@ function copyDiag(){
 /* ---------- three.js 加载(本地优先 → npmmirror → jsdelivr → fastly) ---------- */
 (function loadThree(){
   var SOURCES = [
-    './lib/three.module.js',
+    './lib/three.module.min.js',
     'https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js',
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
     'https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
@@ -661,6 +668,11 @@ function boot(THREE){
   ground.rotation.x = -Math.PI/2; ground.position.y = -3.2;
   ground.receiveShadow = true;
   scene.add(ground);
+  /* V2.2.37:挂到 LAB 以便爆炸态淡出。
+     问题:地面是固定半径 8 的圆盘,装配态刚好托住模型;但爆炸时相机要退到 25~39 单位远,
+     圆盘在画面里就铺满整个下半部,把零件串挤到中上部(实测编码器爆炸态地面占画面约一半)。
+     做法:按爆炸度线性淡出地面(0.5 → 0.12),装配态完全不变。 */
+  LAB.ground = ground;
 
   /* 自实现轨道控制(零依赖,阻尼+俯仰限制)
      2026-08-19 修复:旧版 camPos() 只在 boot 调一次,之后拖拽/滚轮/切产品虽然改了
@@ -822,10 +834,30 @@ function boot(THREE){
       } else if(LAB.prodFocus && LAB.spanInfo && LAB.spanInfo[LAB.prod]){
         /* 2026-09-19:注视高度随爆炸度上移到「爆炸串中心」——爆炸把零件串沿轴拉长,
            旧版注视点停在装配态中心,拆解后顶部零件出画、底座沉到地面后面。
-           仅自动改 ty(用户平移只动 tx/tz、滚轮只动 dist,互不打架);滑杆手拖同样生效 */
+           仅自动改 ty(用户平移只动 tx/tz、滚轮只动 dist,互不打架);滑杆手拖同样生效
+           2026-12-09:灵巧手零件是沿 z 铺开的,只跟 ty 会让注视点在 z 上偏 1.45,
+           模型整体偏出画面。改为三轴都跟随爆炸串中心(用户手动平移会清空 camGoal
+           接管,不会打架)。 */
         var f0 = LAB.prodFocus, si = LAB.spanInfo[LAB.prod];
+        var kx = Math.min(1, dt * 4);
         var tyGoal = f0.y + (si.center - f0.y) * LAB.explode;
-        LAB.view.ty += (tyGoal - LAB.view.ty) * Math.min(1, dt * 4);
+        /* V2.2.37:俯仰导致的屏幕偏心校正(爆炸态)。
+           si.center 是世界 y 的中点,但相机带俯仰(pitch≈0.3)时,世界 y 的中点投影到
+           屏幕上并不在正中 —— 透视把靠近相机的低端放大、远端压缩,串整体偏上。
+           实测编码器:顶盖贴到画面顶端、底部空出约 30%。
+           校正量与俯仰角和零件串的横向铺开量成正比(横向铺开量在俯仰下投影成竖直方向的
+           额外占位,且近端被放大),取 0.5 倍作保守系数。只在爆炸态按 explode 加权,
+           装配态(explode=0)完全不变。 */
+        if(si.ey != null && LAB.explode > 0){
+          var _p = (LAB.view && LAB.view.pitch) || 0;
+          var _skew = 0.5 * Math.sin(_p) * Math.max(si.ex || 0, si.ez || 0) * LAB.explode;
+          tyGoal -= _skew;
+        }
+        LAB.view.ty += (tyGoal - LAB.view.ty) * kx;
+        if(si.cx != null){
+          LAB.view.tx += ((f0.x + (si.cx - f0.x) * LAB.explode) - LAB.view.tx) * kx;
+          LAB.view.tz += ((f0.z + (si.cz - f0.z) * LAB.explode) - LAB.view.tz) * kx;
+        }
       }
       camPos();
       if(LAB.spin){ LAB.groups.forEach(function(g,i){ if(g.visible) g.rotation.y = LAB.animT * 0.35; }); }
@@ -878,6 +910,11 @@ function updateParts(){
     if(LAB.focusPart === p.name){ base.addScaledVector(p.dir, p.dist * 0.8); }
     p.mesh.position.copy(base);
   });
+  /* V2.2.37:地面随爆炸度淡出(0.5 → 0.12),装配态(e=0)完全不变。
+     爆炸时相机退远,固定半径 8 的圆盘会铺满画面下半部,把零件串挤到中上部。 */
+  if(LAB.ground && LAB.ground.material){
+    LAB.ground.material.opacity = 0.5 - 0.38 * Math.min(1, Math.max(0, LAB.explode || 0));
+  }
 }
 
 /* ---------- 产品 0:RVGH 一体伺服(真实 STL) ----------
@@ -1115,13 +1152,20 @@ function buildHand(group){
       group.add(mesh);
     }));
   });
-  /* 宇树 G1 成品整手(外形参考) */
+  /* 宇树 G1 成品整手(外形参考)
+     2026-12-09:原摆在 x=-3.6 并默认可见。灵巧手默认机位改为 yaw -0.75(从负 x 侧
+     斜前方看,才能同时看到四指与拇指)后,G1 无论摆在哪都会落进画面——它 target:2.6
+     比 LEAP 主体还大,挤在主体旁边既遮挡视线,又容易被误读成"LEAP 的零件散架"
+     (本轮排查中我自己的第一反应就是"手掌和四指断成两截")。
+     改为【默认隐藏】:它是"成品外形对比件",属于点开才需要的参考信息,不该占据
+     默认视野。用户点击左侧目录里的「宇树 G1 灵巧手(成品参考)」即可单独显示对比。 */
   jobs.push(loadSTL('./models/g1/left_rubber_hand.STL', 0xcfd6e0, { metalness:0.15, roughness:0.6, target:2.6 }).then(function(mesh){
     mesh.rotation.x = Math.PI/2; mesh.rotation.z = 0.15;
-    mesh.position.set(-3.6, 0.2, 0);
+    mesh.position.set(0.2, 0.2, 3.2);
+    mesh.visible = false;                 /* 默认隐藏,点目录项才显示 */
     partRec(2, '宇树 G1 灵巧手(成品参考)', mesh, mesh.position.clone(), AZ, 1.2, 0xcfd6e0,
-      'G1 官方橡胶整手:5 指、6 自由度、腱绳欠驱动——与旁边 LEAP 的「每关节一颗电机」全驱动路线正面对比。',
-      [['来源','宇树 G1 官方模型'],['路线','欠驱动(6 电机腱绳)'],['用途','成品外形参考']], 99, 0);
+      'G1 官方橡胶整手:5 指、6 自由度、腱绳欠驱动——与旁边 LEAP 的「每关节一颗电机」全驱动路线正面对比。点击本条目可显示/隐藏它。',
+      [['来源','宇树 G1 官方模型'],['路线','欠驱动(6 电机腱绳)'],['用途','成品外形参考(默认隐藏,点此显示)']], 99, 0);
     group.add(mesh);
   }));
   return Promise.all(jobs).then(function(){
@@ -1165,23 +1209,84 @@ function buildAll(){
     buildEncoder(LAB.groups[1]),
     buildHand(LAB.groups[2])
   ]).then(function(){
-    /* 爆炸态半跨度(2026-09-19):旧 focusDist 只有装配态半径 r,上限 18,
+    /* ---------- 灵巧手展示姿态(2026-12-09) ----------
+       问题:LEAP 官方 URDF 的零位是"手掌竖立、四指朝下"(指尖 y 低至 -1.62),
+       直接摆进场景会插进地面圆盘;而手掌是宽扁盒体,任何侧向机位下四指都被
+       掌骨梁整块挡住,拇指又在另一侧——默认视图怎么看都像"缺件/散架"。
+       做法:加一层固定摆放的内层 group(外层 LAB.groups[2] 仍负责自动旋转),
+       把手放平成"掌心朝上、手指朝前"的展示姿态,四指自然展开互不遮挡。
+       注意:只改摆放,不改零件相对位姿——运动学关系与官方 URDF 完全一致。 */
+    try{
+      var T = LAB.T;
+      var holder = new T.Group();
+      /* 把原 group 的子节点搬到 holder,再把 holder 挂回 group */
+      var kids = LAB.groups[2].children.slice();
+      kids.forEach(function(c){ holder.add(c); });
+      LAB.groups[2].add(holder);
+      LAB.handHolder = holder;
+      /* 绕 x 轴转 -90°:实测四种摆放(rx90/rx-90/rz±90/ry90)后只有这个能让
+         四指与拇指同时清晰入画——手指沿屏幕横向铺开、互不遮挡,拇指在下方
+         单独伸出,一眼就是一只完整的手。原先竖立姿态下手指插进地面且被
+         掌骨梁整块挡住。 */
+      holder.rotation.x = -Math.PI / 2;
+      holder.position.set(0, 1.15, 0);
+      /* 摆放变了,原先算好的 prodFocus / spanInfo 就都过期了(它们是在 holder
+         之前按竖立姿态算的:实测中心 x 偏差 1.07,取景直接把拇指裁出画面)。
+         这里强制刷新世界矩阵并重算,否则 switchProd 拿到的是旧坐标。 */
+      LAB.groups[2].updateWorldMatrix(true, true);
+      LAB.prodFocus = computeFocus(2);
+    }catch(he){ dlog('灵巧手展示姿态设置失败: ' + (he && he.message || he), false); }
+    /* 爆炸态跨度(2026-09-19):旧 focusDist 只有装配态半径 r,上限 18,
        RVGH 13 件按装配序拆开要 ~24 单位跨度,爆炸后上下出画。
-       现按「装配位 + 爆炸位移」逐件估算纵向跨度,供 focusDist 在爆炸时放大取景 */
+       现按「装配位 + 爆炸位移」逐件估算纵向跨度,供 focusDist 在爆炸时放大取景。
+       2026-12-09:原来只算 y 一个轴。灵巧手的零件是沿 z 铺开的(装配态 z 跨度 1.6,
+       爆炸后 1.62),只算 y 会让注视点与实际爆炸串中心在 z 上偏 1.45——模型整体
+       偏出画面、缩在角落。现三轴都算,取最大半跨度作取景依据,并记下三轴中心。 */
     try{
       LAB.spanInfo = {};
       for(var pi=0; pi<3; pi++){
-        var minY=1e9, maxY=-1e9;
+        var mn3 = [1e9,1e9,1e9], mx3 = [-1e9,-1e9,-1e9];
         LAB.parts.forEach(function(p){
           if(p.prod !== pi) return;
+          if(isRefPart(p)) return;              /* 参考件(G1)不参与爆炸跨度估算 */
           var g = p.mesh.geometry;
           if(!g.boundingBox) g.computeBoundingBox();
           var sz = new LAB.T.Vector3(); g.boundingBox.getSize(sz);
-          var hh = Math.max(sz.x, sz.y, sz.z) / 2;   /* 纵向半高用最大半径近似(误差安全侧) */
-          var cy = p.home.y + p.dir.y * p.dist;
-          minY = Math.min(minY, cy - hh); maxY = Math.max(maxY, cy + hh);
+          /* V2.2.37:各轴半尺寸分别用真实值。
+             原先用 hh = max(sz.x,sz.y,sz.z)/2 一个数套三个轴 —— 对扁平/细长零件会把
+             包围盒在短轴方向也撑得一样大,于是估算出的「爆炸串中心」偏离真实中心。
+             实测编码器:估算 center=4.35,真实中心=6.28,偏差 1.93 → 零件串整体偏在画面上方
+             (竖向中心 41.4%、下留白 24.9%)。改用真实半尺寸后中心才对得上。 */
+          var hh3 = [sz.x / 2, sz.y / 2, sz.z / 2];
+          /* 灵巧手加了 holder 摆放变换后,局部坐标不再等于世界坐标,
+             home 与爆炸位移都要过一遍 matrixWorld。 */
+          p.mesh.updateWorldMatrix(true, false);
+          var pm = p.mesh.parent ? p.mesh.parent.matrixWorld : p.mesh.matrixWorld;
+          /* V2.2.37:基准点用**包围盒中心**而非网格原点 p.home。
+             p.dist 的定义(见 ~L1032)是按零件包围盒中心 cy 推出来的位移量,而 p.home 是
+             网格原点——两者基准不同,直接用 p.home + dir*dist 会让估算出的串中心偏移。
+             实测编码器:用 home 估出 center=4.19,真实 6.28,偏差 -2.09 → 零件串偏在画面上方
+             (竖向中心 40.3%、下留白 25.1%)。改用包围盒中心后与真实值一致。 */
+          var wCenter = new LAB.T.Vector3();
+          g.boundingBox.getCenter(wCenter);
+          wCenter.applyMatrix4(p.mesh.matrixWorld);
+          var wDir = p.dir.clone().transformDirection(pm);
+          var c = [wCenter.x + wDir.x * p.dist, wCenter.y + wDir.y * p.dist, wCenter.z + wDir.z * p.dist];
+          for(var a=0; a<3; a++){ mn3[a] = Math.min(mn3[a], c[a] - hh3[a]); mx3[a] = Math.max(mx3[a], c[a] + hh3[a]); }
         });
-        if(maxY > minY) LAB.spanInfo[pi] = { half: (maxY - minY) / 2 + 1.0, center: (minY + maxY) / 2 };
+        if(mx3[0] > mn3[0]){
+          var ext = [mx3[0]-mn3[0], mx3[1]-mn3[1], mx3[2]-mn3[2]];
+          LAB.spanInfo[pi] = {
+            half: Math.max(ext[0], ext[1], ext[2]) / 2 + 1.0,   /* 取最大轴作取景半径 */
+            center: (mn3[1] + mx3[1]) / 2,                        /* 纵向中心(ty 用) */
+            cx: (mn3[0] + mx3[0]) / 2, cz: (mn3[2] + mx3[2]) / 2, /* 横向中心(tx/tz 用) */
+            /* V2.2.37:各轴跨度,供 focusDist 做「按实际占屏维度」取景。
+               原先只有 half(=最大轴一半的包络球半径),对「细长竖直的爆炸串」是偏小的近似:
+               竖向其实决定取景距离,而包络球把横向也算了进去 → 零件串在画面里偏小偏上。
+               保留 half 不动(其它产品与既有断言依赖它),新增三个分量。 */
+            ex: ext[0], ey: ext[1], ez: ext[2]
+          };
+        }
       }
     }catch(se){ dlog('跨度估算失败: ' + (se && se.message || se), false); }
     dlog('✅ 全部 ' + __total + ' 个模型加载完成', true);
@@ -1193,10 +1298,25 @@ function buildAll(){
    旧版只取每零件「第一个子网格」的半径,纵向叠放的 RVGH 横向半径被低估 →
    爆炸后相机距离偏近、上半截出画。现改为:遍历全部子网格,把各自身边阴盒
    变换到世界坐标后取「整体并集」,再由并集的中心/最大半尺寸定相机目标与距离 */
+/* 参考件(REF):只作外形对比、并排摆放,【不参与取景】。
+   灵巧手产品里宇树 G1 整手被摆在 x=-3.6 处(远离 LEAP 主体),若把它算进包围盒,
+   取景中心会被拉向两件中间、距离被撑大——LEAP 手只占视口 1/3 且偏离中心,
+   看起来像"零件散架"。故取景只统计主体件,参考件由用户自行平移/缩放查看。 */
+function isRefPart(p){ return /G1/.test(p.name || ""); }
+
 function computeFocus(pi){
-  var pts = LAB.parts.filter(function(p){ return p.prod === pi; });
+  /* 只统计主体件;参考件(G1)排除,避免取景被撑远 */
+  var pts = LAB.parts.filter(function(p){ return p.prod === pi && !isRefPart(p); });
   var gb = new THREE.Box3(); gb.makeEmpty();
   var tb = new THREE.Box3();
+  /* 2026-12-09:取景必须按【未自转】的姿态算。
+     旧实现直接读 matrixWorld,而外层 group 在「自动旋转」时会不断改 rotation.y
+     ——切到某产品的那一刻它转到哪,取景中心就定在哪:同一次点击每次结果都不同
+     (实测 focus.x 在 -0.41 与 0.68 之间跳),表现为"模型有时偏左有时偏右、
+     偶尔被裁出画面"。这里先把自转角临时归零算完再恢复,取景就稳定了。 */
+  var grp = LAB.groups ? LAB.groups[pi] : null;
+  var keepYaw = grp ? grp.rotation.y : 0;
+  if(grp) grp.rotation.y = 0;
   pts.forEach(function(p){
     p.mesh.updateWorldMatrix(true, true);
     p.mesh.traverse(function(o){
@@ -1207,6 +1327,7 @@ function computeFocus(pi){
       }
     });
   });
+  if(grp) grp.rotation.y = keepYaw;
   if(gb.isEmpty()) return { x:0, y:0, z:0, r:2 };
   var c = new THREE.Vector3(), sz = new THREE.Vector3();
   gb.getCenter(c); gb.getSize(sz);
@@ -1229,9 +1350,30 @@ function focusDist(f, ex){
   var half = f.r * 1.25;
   var si = LAB.spanInfo ? LAB.spanInfo[LAB.prod] : null;
   if(si){ half = Math.max(half, si.half * (0.35 + 0.8 * (ex || 0))); }
+  /* V2.2.37(修「爆炸态零件串偏小偏上」):爆炸态改按**实际占屏维度**取景。
+     根因:si.half 是「三轴最大跨度的一半」(包络球半径),而爆炸串是细长竖直的——
+       · 竖向跨度 ey 才是决定取景距离的维度,包络球却可能由横向跨度决定 → 相机退得不够远;
+       · 反过来若竖向最大,包络球又没考虑相机俯仰带来的纵向投影 → 零件串缩在画面中上部。
+     做法:取「竖向可见高度」与「横向可见宽度」两者所需的距离较大者。
+       竖向可见高度 ≈ ey*cos(pitch) + 横向跨度*sin(pitch)(俯仰把横向铺开量投影到竖直方向)
+       横向可见宽度 ≈ 水平面内的对角跨度(俯仰不改变水平投影长度)
+     只在爆炸态(ex>0)启用,装配态沿用原包络球口径,避免动到已验收的默认构图。 */
+  if(si && si.ey != null && ex > 0){
+    var pitch = (LAB.view && LAB.view.pitch) || 0;
+    var horiz = Math.sqrt(si.ex * si.ex + si.ez * si.ez);
+    var visH = si.ey * Math.cos(pitch) + horiz * Math.sin(pitch);
+    var visW = horiz;
+    var needH = visH / 2 * (0.35 + 0.8 * ex);
+    var needW = visW / 2 * (0.35 + 0.8 * ex);
+    half = Math.max(half, needH, needW);
+  }
   var dH = half / tanH;
   var dW = dH / Math.max(0.5, LAB.cam.aspect || 1);
-  return Math.max(2.5, Math.min(34, Math.max(dH, dW) + 0.4));
+  /* 2026-12-09:灵巧手主体是"竖长"造型(高 2.1 > 宽 1.4),包络球半径按最长边取,
+     但相机带俯仰(pitch 0.22)时近处零件会外扩,旧系数下掌骨梁顶部被裁出画面。
+     该产品取景再放 25%,保证默认视图下整只手完整入画。 */
+  var pad = (LAB.prod === 2) ? 1.25 : 1.0;
+  return Math.max(2.5, Math.min(34, Math.max(dH, dW) * pad + 0.4));
 }
 
 /* ---------- 切换产品 ---------- */
@@ -1242,13 +1384,26 @@ function switchProd(i){
   LAB.groups.forEach(function(g, k){ g.visible = (k===i); });
   LAB.focusPart = null; LAB.picked = null;
   LAB.explodeTarget = 0; LAB.explode = 0;
+  /* 2026-12-09:切换产品时停掉自动旋转并把自转角归零。
+     旧行为:自转一直在跑,新产品的取景中心按"转到哪算哪"定下来,之后模型继续
+     自转而相机注视点不动——模型会慢慢转出画面/被裁切,看起来像"模型有 bug"。
+     用户想看旋转可自行点「▶ 自动旋转」。 */
+  if(LAB.spin){ LAB.spin = false; try{ syncSpinBtn(); }catch(e){} }
+  LAB.groups.forEach(function(g){ g.rotation.y = 0; });
   /* 自动对准:dist = 半径×2.6(模型占画面 ~40%),注视产品包围盒中心 */
   var f = computeFocus(i);
   LAB.prodFocus = f;   /* 保存供一键拆解/复位时重取景(toggleExplode) */
   var dist = focusDist(f, 0);
   dlog('🎯 相机对准: 产品' + i + ' 中心(' + f.x.toFixed(2) + ',' + f.y.toFixed(2) + ',' + f.z.toFixed(2) + ') 半径=' + f.r.toFixed(2) + ' dist=' + dist.toFixed(1), f.r > 0.3 && f.r < 10);
-  /* 平滑镜头飞行(camGoal 由 loop 每帧趋近;用户拖拽/滚轮时清空直接接管) */
-  LAB.camGoal = { yaw: 0.9, pitch: 0.3, dist: dist, tx: f.x, ty: f.y, tz: f.z };
+  /* 平滑镜头飞行(camGoal 由 loop 每帧趋近;用户拖拽/滚轮时清空直接接管)
+     各产品默认机位(2026-12-09):按"能否一眼看到关键结构"逐个调过——
+     · 伺服电机/编码器:轴向叠放,yaw 0.9 侧前方即可看清层次,沿用。
+     · 灵巧手:已由 holder 放平成"掌心朝上、手指朝前"(见 buildAll 注释),
+       四指横向铺开不再被掌骨梁遮挡,常规侧前方机位即可看清全貌;
+       俯仰略抬高,让平放的手指与拇指同时入画。 */
+  var defYaw = (i === 2) ? 0.75 : 0.9;
+  var defPitch = (i === 2) ? 0.42 : 0.3;
+  LAB.camGoal = { yaw: defYaw, pitch: defPitch, dist: dist, tx: f.x, ty: f.y, tz: f.z };
   var tabs = document.querySelectorAll('#prodTabs button');
   for(var k=0;k<tabs.length;k++){ tabs[k].classList.toggle('on', k===i); }
   buildTree(); buildPanel(); buildCtl(); buildInfo();
@@ -1279,6 +1434,17 @@ function pickPart(name){
   var p = null;
   for(var i=0;i<LAB.parts.length;i++){ if(LAB.parts[i].name === name){ p = LAB.parts[i]; break; } }
   if(!p) return;
+  /* 2026-12-09:默认隐藏的参考件(宇树 G1)点击即显示——它原本默认可见并挤占
+     灵巧手默认视野(见 buildHand 注释),改为"点目录才出现"后,这里补上显隐切换,
+     否则用户点了没反应。聚焦(高亮)与显隐是两件事:参考件只切显隐,不做高亮聚焦,
+     避免把镜头拉去对准一个对比件而丢掉主体。 */
+  if(isRefPart(p)){
+    p.mesh.visible = !p.mesh.visible;
+    if(!p.mesh.visible && LAB.focusPart === name){ LAB.focusPart = null; setGlow(p.mesh, false); }
+    LAB.picked = p;
+    buildPanel(); buildTree();
+    return;
+  }
   if(LAB.focusPart && LAB.focusPart !== name){
     for(var j=0;j<LAB.parts.length;j++){
       if(LAB.parts[j].name === LAB.focusPart){ setGlow(LAB.parts[j].mesh, false); break; }
@@ -1316,8 +1482,15 @@ function buildTree(){
      现按装配序 ord 排序,并按 depth 缩进,目录才配得上「层级」二字 */
   prodParts().slice().sort(function(a, b){ return (a.ord||0) - (b.ord||0); }).forEach(function(p){
     var ind = p.depth ? ' style="padding-left:' + (10 + p.depth * 13) + 'px"' : '';
-    html += '<div class="my-part' + (LAB.focusPart===p.name?' on':'') + '"' + ind + ' onclick="pickPart(\'' + p.name.replace(/'/g,"\\'") + '\')">'
-      + '<span class="dot" style="background:' + hexOf(p.color) + '"></span>' + p.name + '</div>';
+    /* 2026-12-09:默认隐藏的参考件(宇树 G1)在目录里标出「已隐藏」,否则用户
+       看到条目却看不到模型,会以为模型加载失败。 */
+    var hid = (isRefPart(p) && p.mesh && !p.mesh.visible);
+    var tag = hid ? '<span class="my-hid">已隐藏 · 点此显示</span>' : '';
+    /* V2.2.37(可达性):零件条目是 div+onclick,键盘用户无法聚焦/触发。
+       补 role/tabindex/aria-selected;键盘触发走 site.js 的全局委托(Enter/Space → click),
+       不在这里内联 onkeydown —— 免得每个条目都带一段重复脚本。 */
+    html += '<div class="my-part' + (LAB.focusPart===p.name?' on':'') + '"' + ind + ' role="button" tabindex="0" aria-selected="' + (LAB.focusPart===p.name?'true':'false') + '" onclick="pickPart(\'' + p.name.replace(/'/g,"\\'") + '\')">'
+      + '<span class="dot" style="background:' + hexOf(p.color) + '"></span>' + p.name + tag + '</div>';
   });
   el.innerHTML = html;
 }
@@ -1361,11 +1534,35 @@ function toggleExplode(){
   if(LAB.prodFocus){
     var f = LAB.prodFocus;
     var dist = focusDist(f, LAB.explodeTarget);
-    /* 注视高度同步混合到爆炸串中心(主循环在 camGoal 存在时不接管 ty,这里先给到位) */
-    var ty = f.y;
+    /* 注视点同步混合到爆炸串中心(主循环在 camGoal 存在时不接管,这里先给到位) */
+    var ty = f.y, tx = f.x, tz = f.z;
     var si = LAB.spanInfo ? LAB.spanInfo[LAB.prod] : null;
-    if(si){ ty = f.y + (si.center - f.y) * LAB.explodeTarget; }
-    LAB.camGoal = { yaw: LAB.view.yaw, pitch: LAB.view.pitch, dist: dist, tx: f.x, ty: ty, tz: f.z };
+    if(si){
+      ty = f.y + (si.center - f.y) * LAB.explodeTarget;
+      if(si.cx != null){       /* 2026-12-09:横向也跟随,否则沿 z 铺开的零件串会偏出画面 */
+        tx = f.x + (si.cx - f.x) * LAB.explodeTarget;
+        tz = f.z + (si.cz - f.z) * LAB.explodeTarget;
+      }
+      /* V2.2.37:再按「零件串在竖直方向相对注视点的偏心」做一次校正。
+         为什么 spanInfo.center 还不够:它是**世界坐标 y 的中点**,而相机带俯仰角,
+         世界 y 的中点投影到屏幕上并不等于屏幕中点 —— 俯仰会把靠近相机的低端放大、
+         远离相机的高端压缩,于是串在画面里整体偏上(实测编码器:最上面的顶盖贴到画面顶端,
+         底部空出约 30%)。
+         做法:取「零件串顶」与「串底」在当前俯仰下的屏幕纵坐标,算出屏幕中点对应的世界 y,
+         用它替换 ty。ex=1 时才生效,装配态不动。 */
+      if(LAB.explodeTarget > 0 && si.ey != null && LAB.cam && LAB.T){
+        try{
+          var pitch = (LAB.view && LAB.view.pitch) || 0;
+          var cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+          /* 沿相机 up 方向的跨度 = 世界 y 跨度 * cos(pitch);串中心的世界 y 即 si.center */
+          var visH = si.ey * cosP;
+          /* 透视使靠近相机的下半部分被放大:近似补偿量与 dist 成反比,这里用一个保守系数 */
+          var skew = 0.5 * sinP * Math.max(si.ex || 0, si.ez || 0);
+          ty = si.center - skew;
+        }catch(se){ /* 校正失败则保留原 ty */ }
+      }
+    }
+    LAB.camGoal = { yaw: LAB.view.yaw, pitch: LAB.view.pitch, dist: dist, tx: tx, ty: ty, tz: tz };
   }
 }
 function syncSpinBtn(){

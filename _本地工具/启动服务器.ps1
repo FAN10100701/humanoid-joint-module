@@ -11,15 +11,15 @@ $node = Get-Command node -ErrorAction SilentlyContinue
 
 if($py){
   Write-Host "============================================================"
-  Write-Host "  人形机器人学习站 · 本地服务器已启动"
-  Write-Host "  请用浏览器打开: http://127.0.0.1:$port/"
-  Write-Host "  关闭本窗口即停止服务"
+  Write-Host "  Humanoid Robot Learning Site - local server started"
+  Write-Host "  Open in browser: http://127.0.0.1:$port/"
+  Write-Host "  Close this window to stop the server"
   Write-Host "============================================================"
   Push-Location $root
   python -m http.server $port --bind 127.0.0.1
   Pop-Location
 }elseif($node){
-  Write-Host "Python 未找到,使用 Node.js 启动..."
+  Write-Host "Python not found, falling back to Node.js..."
   $js = @'
 const http=require('http'),fs=require('fs'),path=require('path');
 const root=process.cwd(), port=8123;
@@ -42,8 +42,8 @@ http.createServer((req,res)=>{
   node -e $js
   Pop-Location
 }else{
-  Write-Host "[ERROR] 未找到 Python 或 Node.js,无法启动本地服务器。"
-  Write-Host "请先安装 Python: https://www.python.org/downloads/"
-  Read-Host "按回车退出"
+  Write-Host "[ERROR] Neither Python nor Node.js found - cannot start the local server."
+  Write-Host "Install Python first: https://www.python.org/downloads/"
+  Read-Host "Press Enter to exit"
   exit 1
 }

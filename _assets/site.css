@@ -1,42 +1,74 @@
 
+/* ===== 设计令牌(V2.2.37,第三轮架构) =====
+   背景:site.css 原有 463 个硬编码 hex + 294 个 rgba、零 CSS 变量,改一个语义色要全文件搜替换,
+   且深浅两套值散落在各自的覆盖块里,极易漏改一边。
+   做法:**只收语义明确的**,不追求「零 hex」——
+   同一色值在不同主题下语义可能不同(如 #0f172a 在深色是背景、在浅色是正文),
+   无脑全量替换会引入视觉回归,这类保留原样并由自检 C18 的对比度审计兜底。
+   新增组件请优先用这里的令牌;既有规则不强制翻动。 */
+:root{
+  /* 品牌主色(深浅共用同一色相,浅色用更深的值保证对比度) */
+  --sl-brand:#3b82f6;            /* 深色主色 */
+  --sl-brand-deep:#2563eb;       /* 浅色主色 / 深色强调 */
+  --sl-brand-darker:#1d4ed8;     /* 链接悬停、浅色链接 */
+  --sl-brand-soft:#9ecbff;       /* 深色下的浅蓝文字 */
+  /* 语义色 */
+  --sl-ok:#22c55e;
+  --sl-ok-soft:#86efac;
+  --sl-err:#fca5a5;
+  /* 深色主题 */
+  --sl-ink:#e6edf3;              /* 深色正文 */
+  --sl-ink-dim:#c9d1d9;          /* 深色次要文字 */
+  --sl-ink-mute:#9aa4b2;         /* 深色弱化文字 */
+  --sl-bg:#0f172a;
+  /* 浅色主题 */
+  --sl-l-bg:#f6f8fb;
+  --sl-l-ink:#0f172a;            /* 浅色正文 */
+  --sl-l-ink-2:#1e293b;          /* 浅色标题 */
+  --sl-l-ink-3:#334155;          /* 浅色次要 */
+  --sl-l-dim:#475569;            /* 浅色说明文字 */
+  --sl-l-mute:#556579;           /* 浅色弱化(已按对比度加深,见 V2.2.7) */
+  --sl-l-surface:#fff;
+}
+
 /* ===== html 级主题映射(2026-08-17):head 内联脚本在 CSS 渲染前写入 html[data-theme-early],
    此处将浅色首屏关键元素(背景/卡片/导航/搜索/区块)映射为浅色,消除 FOUC 首帧闪深色。
    V2.1.14 规约:全站浅色覆盖统一挂 html:not([data-theme-early="dark"]) 单选择器
    (site.js applyTheme 切换时同步双属性);body 级双选择器写法已全站清除 ===== */
-html[data-theme-early='light'] body{background:#f6f8fb}
-html[data-theme-early='light'] .card{background:rgba(255,255,255,.86);border-color:rgba(15,23,42,.1);color:#1e293b}
-html[data-theme-early='light'] .card .t{color:#111827}
-html[data-theme-early='light'] .card .d{color:#475569}
-html[data-theme-early='light'] .sec-title{color:#1e293b}
-html[data-theme-early='light'] .sec-title .en{color:#556579}
-html[data-theme-early='light'] .stat .k{color:#556579}
+html[data-theme-early='light'] body{background:var(--sl-l-bg)}
+html[data-theme-early='light'] .card{background:rgba(255,255,255,.86);border-color:rgba(15,23,42,.1);color:var(--sl-l-ink-2)}
+html[data-theme-early='light'] .card .t{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .card .d{color:var(--sl-l-dim)}
+html[data-theme-early='light'] .sec-title{color:var(--sl-l-ink-2)}
+html[data-theme-early='light'] .sec-title .en{color:var(--sl-l-mute)}
+html[data-theme-early='light'] .stat .k{color:var(--sl-l-mute)}
 html[data-theme-early='light'] .progress-panel{background:rgba(255,255,255,.8);border-color:rgba(15,23,42,.12)}
-html[data-theme-early='light'] .progress-panel h3{color:#0f172a}
-html[data-theme-early='light'] .hero h1{color:#0f172a}
-html[data-theme-early='light'] .hero .sub{color:#475569}
-html[data-theme-early='light'] .hero-search input{background:#fff;border-color:rgba(37,99,235,.4);color:#0f172a}
-html[data-theme-early='light'] .quicknav a{background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.25);color:#2563eb}
-html[data-theme-early='light'] .upd-item{color:#334155}
-html[data-theme-early='light'] .upd-item a{color:#1d4ed8}
-html[data-theme-early='light'] .upd-date{color:#556579}
-html[data-theme-early='light'] .page-head h1{color:#0f172a}
-html[data-theme-early='light'] .page-head .sub{color:#475569}
-html[data-theme-early='light'] .tags .tag{background:rgba(37,99,235,.08);border-color:rgba(37,99,235,.25);color:#1d4ed8}
-html[data-theme-early='light'] .key-point{color:#334155}
-html[data-theme-early='light'] .box-tip{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);color:#334155}
+html[data-theme-early='light'] .progress-panel h3{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .hero h1{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .hero .sub{color:var(--sl-l-dim)}
+html[data-theme-early='light'] .hero-search input{background:var(--sl-l-surface);border-color:rgba(37,99,235,.4);color:var(--sl-l-ink)}
+html[data-theme-early='light'] .quicknav a{background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.25);color:var(--sl-brand-deep)}
+html[data-theme-early='light'] .upd-item{color:var(--sl-l-ink-3)}
+html[data-theme-early='light'] .upd-item a{color:var(--sl-brand-darker)}
+html[data-theme-early='light'] .upd-date{color:var(--sl-l-mute)}
+html[data-theme-early='light'] .page-head h1{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .page-head .sub{color:var(--sl-l-dim)}
+html[data-theme-early='light'] .tags .tag{background:rgba(37,99,235,.08);border-color:rgba(37,99,235,.25);color:var(--sl-brand-darker)}
+html[data-theme-early='light'] .key-point{color:var(--sl-l-ink-3)}
+html[data-theme-early='light'] .box-tip{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);color:var(--sl-l-ink-3)}
 html[data-theme-early='light'] .box-warn{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.3);color:#7f1d1d}
 html[data-theme-early='light'] .quiz{background:rgba(255,255,255,.7)}
-html[data-theme-early='light'] .quiz-q{color:#0f172a}
-html[data-theme-early='light'] .quiz-options button{background:#fff;border-color:rgba(60,80,120,.18);color:#334155}
-html[data-theme-early='light'] .foot{color:#556579}
-html[data-theme-early='light'] .foot a{color:#1d4ed8}
-html[data-theme-early='light'] details.faq summary{color:#1e293b}
+html[data-theme-early='light'] .quiz-q{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .quiz-options button{background:var(--sl-l-surface);border-color:rgba(60,80,120,.18);color:var(--sl-l-ink-3)}
+html[data-theme-early='light'] .foot{color:var(--sl-l-mute)}
+html[data-theme-early='light'] .foot a{color:var(--sl-brand-darker)}
+html[data-theme-early='light'] details.faq summary{color:var(--sl-l-ink-2)}
 html[data-theme-early='light'] .learn-path{background:rgba(255,255,255,.75)}
-html[data-theme-early='light'] .rm-step h4{color:#0f172a}
-html[data-theme-early='light'] .rm-step p{color:#475569}
-html[data-theme-early='light'] .rm-links a{background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.25);color:#1d4ed8}
+html[data-theme-early='light'] .rm-step h4{color:var(--sl-l-ink)}
+html[data-theme-early='light'] .rm-step p{color:var(--sl-l-dim)}
+html[data-theme-early='light'] .rm-links a{background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.25);color:var(--sl-brand-darker)}
 /* ===== 主题 FOUC 消除(2026-08-17):head 内联脚本先写 html[data-theme-early],CSS 用它映射 body,防首帧闪深色 ===== */
-html[data-theme-early='light'] body{background:#f6f8fb}
+html[data-theme-early='light'] body{background:var(--sl-l-bg)}
 html[data-theme-early='dark'] body{background:#0d1117}
 
 /* ============================================================
@@ -58,6 +90,30 @@ body{
 a{color:#58a6ff;text-decoration:none}
 a:hover{text-decoration:underline}
 img{max-width:100%}
+
+/* ---------- 键盘可达性(2026-12-09) ----------
+   全站此前 focus-visible 出现 0 次,且三个搜索输入框写了 outline:none 却没有替代样式,
+   键盘用户按 Tab 完全看不出焦点落在哪。加全局可见焦点环:
+   - :focus-visible 只在键盘操作时显示,鼠标点击不显示(不打扰鼠标用户)
+   - outline-offset 让焦点环与元素边缘留缝,深浅两主题都能看清
+   - 浅色主题改用更深的蓝(#2563eb),在白底上对比度达标 */
+:focus-visible{outline:2px solid #58a6ff;outline-offset:2px;border-radius:4px}
+html:not([data-theme-early="dark"]) :focus-visible{outline-color:#2563eb}
+/* 三个搜索框:补上 focus 时的替代视觉(原先 outline:none 且无替代) */
+.hero-search input:focus-visible,
+.search-input:focus-visible,
+.gloss-search input:focus-visible{outline:2px solid #3b82f6;outline-offset:0}
+/* 跳到主内容链接:默认藏在视口上方,Tab 第一个按下时滑入(样式由 site.js 注入元素使用)。
+   注意必须写 a.sl-skip:全局 a{color:#58a6ff} 与浅色主题的 a 覆盖特异性更高,
+   只写 .sl-skip 会被染成蓝底蓝字(2026-12-09 实测截图发现,对比度不达标)。 */
+a.sl-skip{position:fixed;top:-120px;left:12px;z-index:9999;background:#2563eb;color:#fff;
+  padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;
+  white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:top .15s}
+a.sl-skip:focus{top:12px;outline:2px solid #fff;outline-offset:2px}
+a.sl-skip:hover{text-decoration:none;color:#fff}
+html:not([data-theme-early="dark"]) a.sl-skip{background:#2563eb;color:#fff}
+/* 主内容容器被 skip-link 聚焦时不要画焦点环(它是编程式聚焦,不是用户 Tab 到的) */
+.sl-main:focus{outline:none}
 
 /* ---------- 顶部导航 ---------- */
 /* V2.1.12b 顶栏精修:更通透的毛玻璃、按钮统一 32px 高、图标/文字对齐 */
@@ -155,6 +211,47 @@ pre{background:#0a0f16;border:1px solid rgba(255,255,255,.1);border-radius:10px;
 code{font-family:Consolas,"Courier New",monospace;font-size:13px}
 :not(pre)>code{background:rgba(59,130,246,.14);color:#9ecbff;padding:1px 6px;border-radius:5px;font-size:12.5px}
 pre code{color:#a8c7e8;background:none;padding:0}
+
+/* ---------- 代码块增强:复制按钮 + 轻量高亮(2026-12-09) ----------
+   全站 365 个 <pre>,其中约 259 个不是代码(ASCII 图 / 公式推导 / 算例),
+   所以高亮必须靠内容特征判定而不是无脑套用,否则会把示意图染花。
+   复制按钮对全部 pre 都有用(公式和 ASCII 图也常要复制),故统一加。 */
+.sl-pre{position:relative}
+.sl-copy{position:absolute;top:8px;right:8px;z-index:2;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16);color:#c9d1d9;font-size:11.5px;line-height:1;
+  padding:5px 9px;border-radius:6px;cursor:pointer;font-family:inherit;
+  opacity:0;transition:opacity .15s,background .15s}
+.sl-pre:hover .sl-copy,.sl-copy:focus-visible{opacity:1}
+.sl-copy:hover{background:rgba(255,255,255,.16);color:#fff}
+.sl-copy.ok{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.5);color:#86efac;opacity:1}
+html:not([data-theme-early="dark"]) .sl-copy{background:rgba(15,23,42,.05);
+  border-color:rgba(60,80,120,.2);color:#475569}
+html:not([data-theme-early="dark"]) .sl-copy:hover{background:rgba(15,23,42,.1);color:#0f172a}
+html:not([data-theme-early="dark"]) .sl-copy.ok{background:rgba(34,197,94,.14);
+  border-color:rgba(22,163,74,.45);color:#15803d}
+/* 触屏没有 hover,常显按钮 */
+@media (hover:none){ .sl-copy{opacity:.85} }
+
+/* 高亮配色:全部走深浅双主题,不用裸 hex 写死单主题。
+   浅色值逐个算过 WCAG 对比度(底色 #f4f7fc):
+     kw #cf222e 4.99 / str #0a3069 12.1 / num #0550ae 7.09 / fn #8250df 4.70 / com #57606a 5.95
+   com 原用 #6e7781 只有 4.25,不达标,故加深。 */
+.sl-hl-kw{color:#ff7b72}          /* 关键字 */
+.sl-hl-str{color:#a5d6ff}         /* 字符串 */
+.sl-hl-com{color:#8b949e;font-style:italic}  /* 注释 */
+.sl-hl-num{color:#79c0ff}         /* 数字 */
+.sl-hl-pre{color:#d2a8ff}         /* 预处理/宏 */
+.sl-hl-fn{color:#d2a8ff}          /* 函数名 */
+html:not([data-theme-early="dark"]) .sl-hl-kw{color:#cf222e}
+html:not([data-theme-early="dark"]) .sl-hl-str{color:#0a3069}
+html:not([data-theme-early="dark"]) .sl-hl-com{color:#57606a}
+html:not([data-theme-early="dark"]) .sl-hl-num{color:#0550ae}
+html:not([data-theme-early="dark"]) .sl-hl-pre{color:#8250df}
+html:not([data-theme-early="dark"]) .sl-hl-fn{color:#8250df}
+/* 2026-12-09 修既有缺陷:pre code 的浅蓝 #a8c7e8 一直没有浅色主题覆盖,
+   在白底(#f4f7fc)上对比度只有 1.62 —— 代码块正文在浅色主题下几乎看不清。
+   深色 #1e293b 对比度 13.6。 */
+html:not([data-theme-early="dark"]) pre code{color:#1e293b}
 
 /* ---------- 卡片 ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:14px 0}

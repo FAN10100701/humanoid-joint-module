@@ -9,6 +9,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>人形机器人学习站 · AI 答疑助手(DeepSeek / 豆包)</title>
+<meta name="description" content="配置本机 API Key 接入 DeepSeek/豆包；用复试考官人设模拟面试；用课程助教深挖站内知识点。人形机器人学习站·学习工具。">
+<meta property="og:title" content="人形机器人学习站 · AI 答疑助手(DeepSeek / 豆包)">
+<meta property="og:description" content="配置本机 API Key 接入 DeepSeek/豆包；用复试考官人设模拟面试；用课程助教深挖站内知识点。人形机器人学习站·学习工具。">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://cyco.top/06_学习工具/13_AI答疑助手.html">
 <script>
 (function(){
   try{
@@ -150,6 +155,10 @@ html:not([data-theme-early="dark"]) .ai-cursor{background:#2563eb}
           <input class="ai-input" id="aiKey" type="password" style="flex:1" placeholder="sk-…" autocomplete="off">
           <button class="ai-btn" id="aiKeyEye">👁 显示</button>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-weight:400;font-size:12.5px;color:#94a3b8;cursor:pointer">
+          <input type="checkbox" id="aiKeySessionOnly">
+          <span>仅本次会话有效(关闭标签页即清除,适合公用电脑 / 临时试用)</span>
+        </label>
       </div>
       <div class="ai-row">
         <button class="ai-btn main" id="aiSave">💾 保存配置</button>
@@ -157,7 +166,7 @@ html:not([data-theme-early="dark"]) .ai-cursor{background:#2563eb}
         <button class="ai-btn danger" id="aiWipe">🧹 清除本机密钥</button>
         <span class="ai-usage" id="aiUsage"></span>
       </div>
-      <div class="ai-note">🔒 <b>隐私与额度说明:</b>本站是纯静态网站(GitHub Pages),没有后端服务器。你的 Key 只写入本机浏览器的 localStorage,仅在发问时由浏览器<b>直接</b>发送给你所选的 API 服务商;不会写入网站代码、不会被本站收集,其它电脑/浏览器无法使用你的额度。仍建议使用单独创建、限额的 Key。<span id="aiProvLink"></span></div>
+      <div class="ai-note">🔒 <b>隐私与额度说明:</b>本站是纯静态网站(GitHub Pages),没有后端服务器。你的 Key 只写入本机浏览器(默认 localStorage,勾选「仅本次会话」则写 sessionStorage、关标签页即失效),仅在发问时由浏览器<b>直接</b>发送给你所选的 API 服务商;不会写入网站代码、不会被本站收集,其它电脑/浏览器无法使用你的额度。仍建议使用单独创建、限额的 Key。<span id="aiProvLink"></span></div>
     </div>
   </details>
 
@@ -284,9 +293,13 @@ html:not([data-theme-early="dark"]) .ai-cursor{background:#2563eb}
     $("aiBase").value = cfg.baseURL || P.base;
     $("aiModel").value = cfg.model || P.models[0] || "";
     $("aiKey").value = cfg.key || "";
+    var so = $("aiKeySessionOnly");
+    if(so) so.checked = !!AIChat.keyIsSessionOnly();
     $("aiProvHint").textContent = "💡 " + P.hint;
     $("aiModelList").innerHTML = P.models.map(function(m){ return "<option value='" + m + "'>"; }).join("");
-    $("aiCfgState").textContent = cfg.key ? "· 已配置 ✓" : "";
+    $("aiCfgState").textContent = cfg.key
+      ? (AIChat.keyIsSessionOnly() ? "· 已配置(仅本次会话) ✓" : "· 已配置 ✓")
+      : "";
     var links = { deepseek:" → 去开通:platform.deepseek.com", ark:" → 去开通:console.volcengine.com/ark", custom:"" };
     $("aiProvLink").textContent = links[cfg.provider || "deepseek"] || "";
     renderUsage();
@@ -295,15 +308,30 @@ html:not([data-theme-early="dark"]) .ai-cursor{background:#2563eb}
     var u = AIChat.getUsage();
     $("aiUsage").textContent = "本机已请求 " + u.calls + " 次 · 累计约 " + Math.round(u.chars/1000) + "k 字";
   }
+  /* V2.2.37:密钥走 AIChat.setKey 单独存,不再混进配置对象。
+     勾选「仅本次会话」时写 sessionStorage,关闭标签页即失效(公用电脑场景)。 */
   $("aiSave").onclick = function(){
     var cfg = AIChat.getConfig();
     cfg.baseURL = $("aiBase").value.trim();
     cfg.model = $("aiModel").value.trim();
+    AIChat.setConfig(cfg);                       /* 只写非密钥项 */
     var k = $("aiKey").value.trim();
-    if(k) cfg.key = k; /* 留空 = 保留旧 Key */
-    AIChat.setConfig(cfg);
-    fillConfig();
-    alert("已保存到本机浏览器 ✓" + (k ? "" : "(未填新 Key,保留原 Key)"));
+    var sessionOnly = !!($("aiKeySessionOnly") && $("aiKeySessionOnly").checked);
+    if(k){
+      AIChat.setKey(k, sessionOnly);
+      fillConfig();
+      alert("已保存 ✓" + (sessionOnly ? "(Key 仅本次会话有效,关闭标签页后清除)" : "(Key 已保存到本机浏览器)"));
+    }else{
+      /* 留空 = 保留旧 Key:但勾选状态变了也要落地,否则切换存储位置后读不到 */
+      if(AIChat.getConfig().key){
+        AIChat.setKey(AIChat.getConfig().key, sessionOnly);
+        fillConfig();
+        alert("已保存 ✓(未填新 Key,保留原 Key" + (sessionOnly ? ",已改为仅本次会话有效" : "") + ")");
+      }else{
+        fillConfig();
+        alert("已保存 ✓(未填 Key)");
+      }
+    }
   };
   $("aiKeyEye").onclick = function(){
     var inp = $("aiKey");
@@ -317,11 +345,14 @@ html:not([data-theme-early="dark"]) .ai-cursor{background:#2563eb}
   $("aiTest").onclick = function(){
     var cfg = AIChat.getConfig();
     cfg.baseURL = $("aiBase").value.trim(); cfg.model = $("aiModel").value.trim();
-    var k = $("aiKey").value.trim(); if(k) cfg.key = k;
-    AIChat.setConfig(cfg);
+    /* V2.2.37:测试连接**不再顺带落盘密钥**——原实现把输入框里的 key 写回配置,
+       用户只想测一下连通性,密钥就被存进 localStorage 了。改为只在本次调用内使用。 */
+    var k = $("aiKey").value.trim();
+    if(k) cfg.key = k;
     var btn = this;
     btn.disabled = true; btn.textContent = "测试中…";
-    AIChat.chat([{ role:"user", content:"回复「连接成功」四个字" }], { maxTokens:16, temperature:0 })
+    AIChat.chat([{ role:"user", content:"回复「连接成功」四个字" }],
+                { maxTokens:16, temperature:0, cfg:cfg })
       .then(function(){ btn.disabled = false; btn.textContent = "✅ 连接成功"; setTimeout(function(){ btn.textContent = "🔌 测试连接"; }, 2500); })
       .catch(function(err){ btn.disabled = false; btn.textContent = "🔌 测试连接"; showErr(err.message || String(err)); });
     renderUsage();

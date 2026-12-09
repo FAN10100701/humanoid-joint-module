@@ -140,7 +140,10 @@ function loadDeps(cb){
   var isFile=location.protocol==='file:';
   var cdnMode=isFile||mark==='1'||mark==='3'||mark==='4';
   var LOC='../lib/';   /* V2.1.17: 动态 import 的相对路径基于本模块(js/)而非页面,须用 ../lib/ 才能命中 00_3D解剖/lib/ ——原 ./lib/ 解析成 js/lib/ 恒 404,一直被 CDN 回退掩盖(AUDIT A-35) */
-  var LOCS=['three.module.js','addons/controls/OrbitControls.js','addons/loaders/STLLoader.js','addons/environments/RoomEnvironment.js','addons/loaders/DRACOLoader.js'];
+  /* V2.2.37(A-79):本地库统一走 three.module.min.js(0.64MB)。原先 addons 相对引用未压缩版
+     (1.21MB),而首页/作品台从 CDN 取未压缩版 —— 两个不同 URL = 两份完整下载 + 两个模块实例。
+     改后全站本地口径单 URL 单实例;CDN 回退路径不受影响(CDN 上的 addons 自带自己的 three)。 */
+  var LOCS=['three.module.min.js','addons/controls/OrbitControls.js','addons/loaders/STLLoader.js','addons/environments/RoomEnvironment.js','addons/loaders/DRACOLoader.js'];
   var BARE=['three','three/addons/controls/OrbitControls.js','three/addons/loaders/STLLoader.js','three/addons/environments/RoomEnvironment.js','three/addons/loaders/DRACOLoader.js'];
   probe('开始加载 three 依赖 · 协议='+location.protocol+' · 模式='+(cdnMode?('CDN('+(mark||'file')+')'):'本地'));
   /* 失败推进状态机:返回 true=已切换并 reload,false=停止报错;每次切换都写时间戳(30分钟过期,防止永久卡CDN) */

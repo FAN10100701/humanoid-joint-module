@@ -14,6 +14,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("site-theme")||"light";document.documentElement.setAttribute("data-theme",t);document.documentElement.setAttribute("data-theme-early",t);}catch(e){}})();</script>
 <title>人形机器人学习站 · FOC 算法完全图解:流程与运行图</title>
+<meta name="description" content="能沿总流程图讲清 ISR 级 FOC 每一步；能说出采样点为何在 PWM 中心及窗口约束；能画上电→校准→运行→保护状态机并说清转换条件。人形机器人学习站·软件算法与升级进阶。">
+<meta property="og:title" content="人形机器人学习站 · FOC 算法完全图解:流程与运行图">
+<meta property="og:description" content="能沿总流程图讲清 ISR 级 FOC 每一步；能说出采样点为何在 PWM 中心及窗口约束；能画上电→校准→运行→保护状态机并说清转换条件。人形机器人学习站·软件算法与升级进阶。">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://cyco.top/04_软件与算法/19_FOC算法完全图解_流程与运行图.html">
 <link rel="stylesheet" href="../_assets/site.css">
 <style>
   /* ===== 页面级补充样式(命名一律 my- 前缀,避免与 site.css 冲突) ===== */
@@ -372,7 +377,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
     <div class="my-root">FOC 磁场定向控制</div>
     <div class="my-branches">
       <div class="my-branch my-b1">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>📐 坐标变换</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>📐 坐标变换</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">Clark / 反 Clark(三相 ↔ αβ)</div>
           <div class="my-leaf my-important">Park / 反 Park(αβ ↔ dq)</div>
@@ -381,7 +386,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b2">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🔬 电流采样</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🔬 电流采样</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">低边电阻 + 运放调理(主流)</div>
           <div class="my-leaf my-important">PWM 中心触发,避开开关噪声</div>
@@ -391,7 +396,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b3">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>⚡ SVPWM 与功率级</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>⚡ SVPWM 与功率级</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">扇区判断 N 与作用时间 T1/T2</div>
           <div class="my-leaf my-important">七段式中心对齐波形</div>
@@ -401,7 +406,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b4">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🎯 三环控制</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🎯 三环控制</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">电流环:零点对消 Kp=Lωc、Ki=Rωc</div>
           <div class="my-leaf my-important">速度环:PI + 编码器测速(M/T/M-T)</div>
@@ -411,7 +416,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b5">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>📡 编码器与角度</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>📡 编码器与角度</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">增量 ABZ / 绝对值 SPI(AS5047 等)</div>
           <div class="my-leaf my-important">电角度 = 机械角 × 极对数 p</div>
@@ -420,7 +425,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b6">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🛡️ 保护机制</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🛡️ 保护机制</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">硬件级:比较器 + DAO 直接封波</div>
           <div class="my-leaf my-important">软件级:过流/过压/欠压/超温/堵转</div>
@@ -429,7 +434,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b7">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🌀 观测器与无感</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🌀 观测器与无感</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">滑模观测器 SMO(反电动势法)</div>
           <div class="my-leaf my-important">龙伯格 / EKF(见 04-17)</div>
@@ -438,7 +443,7 @@ svpwm_update(valpha, vbeta, udc);            /* 内部写 TIM1-&gt;CCR1/2/3 */</
         </div></div>
       </div>
       <div class="my-branch my-b8">
-        <div class="my-branch-header" onclick="toggleMyBranch(this)"><span>🧪 参数辨识与高级</span><span class="my-toggle">▼</span></div>
+        <div class="my-branch-header" onclick="toggleMyBranch(this)" role="button" tabindex="0" aria-expanded="true"><span>🧪 参数辨识与高级</span><span class="my-toggle">▼</span></div>
         <div class="my-branch-body"><div class="my-leaf-list">
           <div class="my-leaf my-important">Rs:直流注入压降法</div>
           <div class="my-leaf my-important">L:电压脉冲 / 短路电流斜率</div>

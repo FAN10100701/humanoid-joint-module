@@ -42,15 +42,57 @@
       sys:"你是一个知识渊博、简洁友善的中文助手,回答准确、结构清晰,可用 Markdown 与 LaTeX 公式。" }
   };
 
-  /* ---------- 配置 ---------- */
+  /* ---------- 配置 ----------
+     V2.2.37(安全加固):API Key 从配置对象里**独立出来**存,理由有二:
+       ①原实现把 key 混在 CFG_KEY 里,任何一次 setConfig(改 persona/模型)都会把 key 一起写回
+         localStorage —— 用户即使只想临时改个设置,密钥也已落盘。
+       ②明文 localStorage 在共用电脑上等于把密钥留在机器上。现在提供「仅本次会话」:
+         勾选后写 sessionStorage,关闭标签页即消失。
+     非密钥配置(provider/baseURL/model/persona)照旧走 localStorage,行为不变。 */
+  var KEY_STORE   = "humanoid-ai-key-v1";        /* localStorage:长期保存 */
+  var KEY_SESSION = "humanoid-ai-key-session-v1";/* sessionStorage:仅本次会话 */
   AIC.getConfig = function(){
-    try{ return JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); }catch(e){ return {}; }
+    var c = {};
+    try{ c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); }catch(e){ c = {}; }
+    /* 密钥单独取:优先会话级,其次长期 */
+    var k = "";
+    try{ k = sessionStorage.getItem(KEY_SESSION) || ""; }catch(e){}
+    if(!k){ try{ k = localStorage.getItem(KEY_STORE) || ""; }catch(e){} }
+    /* 兼容旧版本:老用户的 key 还在 CFG_KEY 对象里,读一次后迁移走 */
+    if(!k && c.key){
+      k = c.key;
+      try{ localStorage.setItem(KEY_STORE, k); }catch(e){}
+      delete c.key;
+      try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){}
+    }
+    c.key = k;
+    return c;
   };
+  /* 只写非密钥配置;密钥由 AIC.setKey 单独处理,避免「改设置顺带落盘密钥」 */
   AIC.setConfig = function(cfg){
-    try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+    var c = {};
+    for(var k in cfg){ if(k !== "key") c[k] = cfg[k]; }
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){}
+  };
+  AIC.setKey = function(key, sessionOnly){
+    try{ localStorage.removeItem(KEY_STORE); }catch(e){}
+    try{ sessionStorage.removeItem(KEY_SESSION); }catch(e){}
+    if(!key) return;
+    if(sessionOnly){
+      try{ sessionStorage.setItem(KEY_SESSION, key); }catch(e){}
+    }else{
+      try{ localStorage.setItem(KEY_STORE, key); }catch(e){}
+    }
+  };
+  AIC.keyIsSessionOnly = function(){
+    try{ return !!sessionStorage.getItem(KEY_SESSION); }catch(e){ return false; }
   };
   AIC.clearKey = function(){
-    var c = AIC.getConfig(); delete c.key; AIC.setConfig(c);
+    try{ localStorage.removeItem(KEY_STORE); }catch(e){}
+    try{ sessionStorage.removeItem(KEY_SESSION); }catch(e){}
+    /* 老版本可能还留在 CFG_KEY 里,一并清掉 */
+    var c = AIC.getConfig(); delete c.key;
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){}
   };
   AIC.getUsage = function(){
     try{ return JSON.parse(localStorage.getItem(USE_KEY) || '{"calls":0,"chars":0}'); }catch(e){ return {calls:0,chars:0}; }
@@ -101,7 +143,9 @@
 
   AIC.chat = function(messages, opt){
     opt = opt || {};
-    var cfg = AIC.getConfig();
+    /* V2.2.37:opt.cfg 允许调用方传入「未落盘」的临时配置(如「测试连接」时输入框里的
+       baseURL/model/key)——否则这里只会读已保存的配置,用户改了没保存就测,会拿旧值去测。 */
+    var cfg = opt.cfg || AIC.getConfig();
     var base = (cfg.baseURL || AIC.PROVIDERS.deepseek.base).replace(/\/+$/,"");
     var model = cfg.model || "deepseek-chat";
     var key = cfg.key || "";

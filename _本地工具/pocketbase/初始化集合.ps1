@@ -21,7 +21,7 @@ try {
   Check $true "health endpoint reachable"
 } catch {
   Write-Host "[X] PocketBase not reachable at $Base"
-  Write-Host "    Start it first: 启动PocketBase.bat"
+  Write-Host "    Start it first: run the PocketBase launcher .bat in this folder"
   exit 1
 }
 
