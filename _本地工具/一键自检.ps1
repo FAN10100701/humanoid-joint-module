@@ -342,7 +342,7 @@ if(Test-Path $libDir){
 $localRefs = @(
   (Join-Path $root ("index.html")),
   (Join-Path $root (Join-Path $d3dir3 ("js" + [char]92 + "app.module.js"))),
-  (Join-Path $root (Join-Path $d3dir3 "lib" + [char]92 + "orbit-kit.js"))
+  (Join-Path $root (Join-Path $d3dir3 ("lib" + [char]92 + "orbit-kit.js")))
 )
 foreach($f in $localRefs){
   if(-not (Test-Path $f)){ continue }
@@ -775,6 +775,13 @@ if(Test-Path $c24tool){
 } else {
   Check "C24 code highlight invariants" $false "tool not found"
 }
+
+
+# C25: initial load and motor study regression checks
+$c25tool = Join-Path $PSScriptRoot ([string]::Join('', [char]0x6821, [char]0x9A8C, [char]0x9996, [char]0x5C4F, [char]0x4E0E, [char]0x5B9E, [char]0x9A8C) + ".js")
+$c25out = & node $c25tool 2>&1
+Check "C25 initial load and motor study" ($LASTEXITCODE -eq 0) ""
+if ($LASTEXITCODE -ne 0) { $c25out | ForEach-Object { Write-Host $_ } }
 
 Write-Host ""
 if($fail -eq 0){ Write-Host "ALL CHECKS PASSED"; exit 0 }

@@ -472,7 +472,7 @@
       }
     }
     function highlightToc(){
-      var y = window.scrollY + 150, curId = null;
+      var y = window.scrollY + 90, curId = null;
       for(var j = 0; j < heads.length; j++){
         var top = heads[j].el.getBoundingClientRect().top + window.scrollY;
         if(top <= y) curId = heads[j].id;
@@ -528,7 +528,14 @@
   function initSW(){
     if(!("serviceWorker" in navigator)) return;
     var root = page().root || "";
-    navigator.serviceWorker.register((root ? root + "/" : "") + "sw.js").catch(function(){});
+    navigator.serviceWorker.register((root ? root + "/" : "") + "sw.js").then(function(reg){
+      setTimeout(function(){
+        if(navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
+        navigator.serviceWorker.ready.then(function(){
+          if(reg.active) reg.active.postMessage("warm-offline");
+        });
+      }, 8000);
+    }).catch(function(){});
     var link = document.createElement("link");
     link.rel = "manifest";
     link.href = (root ? root + "/" : "") + "manifest.json";
@@ -1115,7 +1122,7 @@
   };
 
   /* ---------- 版本号(全站页脚使用,与 CHANGELOG 同步) ---------- */
-  S.VERSION = "V2.2.36(2026-10-16)";
+  S.VERSION = "V2.2.38(2026-12-17)";
 
   /* ---------- 每页学习目标注入(数据来自 _assets/page-meta.js) ---------- */
   function ensurePageMeta(cb){
@@ -1165,59 +1172,41 @@
     });
   }
 
-  /* ---------- 新手引导(仅首页,首次访问 3 步) ---------- */
-  function initOnboarding(){
-    if(page().pageId) return;   /* 只在首页展示 */
-    var ON_KEY = "site-onboard-v1";
-    var seen = false;
-    try{ seen = localStorage.getItem(ON_KEY) === "1"; }catch(e){}
-    if(seen) return;
-    /* V2.1.12:页数从 SITE_SECTIONS 单源计算(与首页统计/C5 同口径);
-       原先读异步的 search-index,未就绪时长期落到 fallback 35 */
-    var nPages = 99;
-    try{
-      if(window.SITE_SECTIONS){
-        var tk2 = 0;
-        window.SITE_SECTIONS.forEach(function(sc2){ tk2 += (sc2.ids ? sc2.ids.length : 0); });
-        nPages = tk2 + 1;
-      }
-    }catch(e2){}
-    var steps = [
-      { t:"👋 欢迎来到人形机器人学习站", d:"这里是从关节模组到具身智能的免费学习网站:3D 解剖、FOC 原理、硬件实战、软件算法、前沿知识,共 " + nPages + " 个页面。" },
-      { t:"🔍 用搜索快速定位", d:"按 Ctrl+K(手机点顶部「搜索」按钮)打开全站搜索,输入 FOC、谐波、ROS2、VLA 等关键词,直达对应页面。" },
-      { t:"✅ 学习打卡", d:"学完一页,点右上角「✓ 完成」按钮打卡;首页会统计你的学习进度,还可导出/导入,换设备不丢进度。" }
-    ];
-    var cur = 0;
-    var ov = document.createElement("div");
-    ov.className = "onboard-overlay";
-    ov.innerHTML = '<div class="onboard-card">'
-      + '<div class="onboard-body"></div>'
-      + '<div class="onboard-nav"><span class="onboard-dots"></span>'
-      + '<span class="onboard-btns"><button class="onboard-skip">跳过</button>'
-      + '<button class="onboard-next">下一步 →</button></span></div></div>';
-    document.body.appendChild(ov);
-    function render(){
-      var st = steps[cur];
-      ov.querySelector(".onboard-body").innerHTML = '<div class="onboard-title">' + st.t + "</div><div class=\"onboard-desc\">" + st.d + "</div>";
-      var dots = ov.querySelector(".onboard-dots");
-      var dh = "";
-      for(var i = 0; i < steps.length; i++){
-        dh += '<span class="onboard-dot' + (i === cur ? " on" : "") + '"></span>';
-      }
-      dots.innerHTML = dh;
-      ov.querySelector(".onboard-next").textContent = (cur === steps.length - 1) ? "开始学习 🚀" : "下一步 →";
+  /* 只保存站内课程的路径与小节。首页从已登记卡片中匹配，不直接使用存储中的链接。 */
+  function initResume(){
+    var key = "site-resume-v1", resume = document.getElementById("myResume");
+    function refresh(){
+      resume.hidden = true;
+      try{
+        var saved = JSON.parse(localStorage.getItem(key));
+        if(!saved) return;
+        var cards = document.querySelectorAll("a.card[href]");
+        for(var i=0;i<cards.length;i++){
+          if(cards[i].pathname !== saved.path || cards[i].origin !== location.origin) continue;
+          var title = cards[i].querySelector(".t");
+          if(!title) return;
+          resume.href = cards[i].href.split("#")[0] + (saved.section ? "#" + encodeURIComponent(saved.section) : "");
+          resume.textContent = "继续学习 · " + title.textContent.trim() + (saved.heading ? " / " + saved.heading : "") + " →";
+          resume.hidden = false;
+          return;
+        }
+      }catch(e){}
     }
-    function finish(){
-      ov.classList.add("hide");
-      setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }, 300);
-      try{ localStorage.setItem(ON_KEY, "1"); }catch(e){}
+    if(resume){
+      refresh();
+      window.addEventListener("pageshow", refresh);
+      window.addEventListener("storage", function(e){ if(e.key===key) refresh(); });
+    }else if(page().pageId && document.querySelector(".container h2")){
+      function remember(){
+        var a = document.querySelector("a.active[data-toc]");
+        var section = a && a.getAttribute("data-toc");
+        try{
+          localStorage.setItem(key,JSON.stringify({path:location.pathname, section:section || "", heading:a ? a.textContent.trim().slice(0,42) : ""}));
+        }catch(e){}
+      }
+      window.addEventListener("pagehide",remember);
+      document.addEventListener("visibilitychange",function(){ if(document.hidden) remember(); });
     }
-    ov.querySelector(".onboard-next").onclick = function(){
-      if(cur < steps.length - 1){ cur++; render(); }
-      else{ finish(); }
-    };
-    ov.querySelector(".onboard-skip").onclick = finish;
-    render();
   }
 
   /* ---------- 锚点落点(自绘实时追靶,V2.2.16 重写 V2.1.27/28 的 initHashReanchor) ----------
@@ -1306,7 +1295,20 @@
       try{ reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
       if(reduce || Math.abs(to - from) < 1){    /* 少动效 / 已到位:直接落定,不启动动画 */
         jumpTo(to);
-        watchLayout(el);
+        /* 跳过长列表会触发 content-visibility 与浏览器滚动锚定，目标和视口可能同时偏移。
+           在布局稳定前校正，不做过渡，用户输入立即终止。 */
+        if(reduce){
+          var frames=0;
+          function settleJump(){
+            raf=0;
+            if(userOut) return;
+            var y=targetY(el);
+            if(Math.abs(y-top())>1) jumpTo(y);
+            if(++frames<10) raf=requestAnimationFrame(settleJump);
+            else watchLayout(el);
+          }
+          raf=requestAnimationFrame(settleJump);
+        }else watchLayout(el);
         return;
       }
       var dur = Math.min(DUR_MAX, Math.max(DUR_MIN, DUR_MIN + Math.abs(to - from) * 0.14));
@@ -2182,7 +2184,7 @@
   var INIT_CHAIN = [
     initFavicon, applyTheme, injectChrome, buildToc, initBackTop, S.initQuiz,
     injectLearningGoals, injectPageStamp, initPrintBtn, initGlass, initAiFab, initNotes, initReader, initPB,
-    initOnboarding, initSW, initAutoSave, initTermTip, initComments,
+    initResume, initSW, initAutoSave, initTermTip, initComments,
     initKaTeX, injectJsonLd, initScrollProgress, initReveal, initMagnet, initEnModule,
     initAnchorLanding,
     initCodeBlocks,

@@ -67,40 +67,96 @@
   body[data-theme="light"] .my-tabs button:hover{color:#1d4ed8}
   body[data-theme="light"] .my-ctl button:hover{color:#1d4ed8}
 </style>
+<style>
+  .my-stage{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px}
+  .my-view{min-height:450px;max-height:none}
+  .my-tabs button,.my-tabs button.on{border-radius:7px;box-shadow:none}
+  .my-tabs button{font-weight:600}
+  .my-stage .my-right{width:auto;box-shadow:none;padding:18px}
+  .my-angle{padding-top:12px}
+  body[data-theme="light"] .my-stage .my-right,body[data-theme="light"] .my-stage .my-ctl{color:#243246}
+  body[data-theme="dark"] .my-stage .my-right,body[data-theme="dark"] .my-stage .my-ctl{color:#e1e9f4}
+  body[data-theme] .my-tabs button.on:hover,body[data-theme] .my-ctl button.on{color:white}
+  body[data-theme="light"] .my-angle #myElec{color:#a33b10}
+  body[data-theme="dark"] .my-angle #myElec{color:#ffb68a}
+  @media(max-width:900px){
+    .my-stage .my-angle{padding-right:6px}
+  }
+  .my-angle h4{font-size:19px;letter-spacing:0;line-height:1.55;color:inherit;text-transform:none}
+  .my-angle p{font-size:14px;line-height:1.8;margin:12px 0}
+  .my-angle output{font:600 23px Consolas,monospace}
+  .my-angle label,.my-read{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+  #myAngle{width:100%;height:26px;cursor:pointer;accent-color:#bc5521;margin:8px 0}
+  .my-presets,.my-modes{display:flex;gap:5px}
+  .my-presets{margin-bottom:18px}
+  .my-presets button,.my-modes button{font:inherit;font-size:13px;border:1px solid rgba(128,144,160,.42);background:transparent;color:inherit;padding:7px;border-radius:6px;flex:1;cursor:pointer}
+  .my-modes{position:absolute;top:12px;left:12px;z-index:4;padding:3px;border-radius:8px;background:#eff2f5;color:#243246}
+  .my-modes[hidden],#ctlBar[hidden]{display:none}
+  .my-modes button{padding:5px 12px;white-space:nowrap;border-color:transparent}
+  .my-modes button[aria-pressed=true],.my-presets button:hover{background:#243246;color:white}
+  .my-track{height:7px;margin:10px 0;background:rgba(128,144,160,.3);position:relative}
+  .my-track:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 3px),#eef1f4 0) 0 0 / calc(100% / 7) 100%}
+  #myCycle{height:100%;background:#cc692f}
+  .my-angle a{font-weight:600;font-size:14px}
+  .my-stage .my-ctl{grid-column:1/-1}
+  .my-lab .my-hint{color:#64748b}
+  .my-lab .my-tabs{gap:6px}
+  .my-lab .my-tabs button{padding:9px 13px}
+  .my-intro{margin-top:12px}
+  .my-intro summary{cursor:pointer}
+  .container .page-head{padding:8px 0;margin:0}
+  @media(max-width:900px){
+    .my-stage{display:flex;gap:8px}
+    .my-right{order:3}
+    .my-view{min-height:clamp(300px,82vw,400px);flex:none}
+    .my-stage .my-right{padding:12px}
+    .my-angle{padding-top:0}
+    .my-angle h4{font-size:17px;margin-bottom:8px}
+    .my-lab .my-tabs button{font-size:13px;padding:8px 4px;flex:1;white-space:nowrap}
+    .my-lab .my-tabs{gap:4px}
+    .my-hint{bottom:6px}
+    .my-stage .my-ctl{padding:9px}
+    .container .page-head h1{font-size:21px}
+    .my-stage .my-right,.my-stage .my-ctl{padding-right:48px}
+  }
+</style>
 </head>
 <body>
 <div class="container">
 
   <div class="page-head">
-    <h1>🔬 关节执行器内部原理 3D 实验室</h1>
-    <div class="sub">三个机构的核心原理动态演示——<b>旋转磁场与 FOC</b> · <b>光电码盘脉冲</b> · <b>欠驱动手指自适应抓握</b>。程序化精细建模,逐帧可停可调速,看清内部在发生什么。</div>
-    <div class="tags"><span class="tag">旋转磁场</span><span class="tag">FOC</span><span class="tag">光电码盘</span><span class="tag">欠驱动</span><span class="tag">原理动画</span></div>
+    <h1>关节执行器 3D 实验室</h1>
   </div>
-
-  <div class="key-point">
-    <div class="kp-title">🎯 本页学习目标</div>
-    1. 看懂无刷电机「定子磁场旋转 → 带动转子」的过程,理解负载角与失步<br>
-    2. 看懂光电编码器「码盘转 → 明暗脉冲 → 计数测角」的完整链路<br>
-    3. 看懂欠驱动手指「一个电机 + 腱绳 → 多关节自适应弯曲」的机理<br>
-    <b>建议用时:</b>约 25 分钟 · 🖱 左键拖动旋转 / 滚轮缩放 / 底部控制栏调速
-  </div>
-
   <div class="my-lab">
     <div class="my-tabs" id="myTabs">
-      <button class="on" onclick="switchLab(0)">🧲 ① 无刷电机旋转磁场</button>
-      <button onclick="switchLab(1)">💿 ② 光电编码器脉冲</button>
-      <button onclick="switchLab(2)">🤲 ③ 欠驱动手指</button>
+      <button class="on" onclick="switchLab(3)">拆电机</button>
+      <button onclick="switchLab(0)">旋转磁场</button>
+      <button onclick="switchLab(1)">编码器</button>
+      <button onclick="switchLab(2)">手指</button>
     </div>
     <div class="my-stage">
       <div class="my-view" id="view3d">
         <div class="my-loading" id="loadTip">⏳ 3D 引擎加载中…</div>
-        <div class="my-hint">左键旋转 · 滚轮缩放 · 控制栏可调速/暂停/单步</div>
+        <div class="my-modes" id="viewModes">
+          <button data-view="split" onclick="setMotorView('split')">分解</button>
+          <button data-view="join" onclick="setMotorView('join')">装配</button>
+          <button data-view="front" onclick="setMotorView('front')">正视</button>
+        </div>
+        <div class="my-hint">拖动旋转视角 · 滚轮缩放</div>
       </div>
       <div class="my-right" id="rightPanel"></div>
+      <div class="my-ctl" id="ctlBar" hidden></div>
     </div>
-    <div class="my-ctl" id="ctlBar"></div>
     <div class="box box-tip" id="footNote" style="margin-top:10px"></div>
   </div>
+
+  <details class="key-point my-intro">
+    <summary class="kp-title">本页学习目标 · 约 25 分钟</summary>
+    1. 看懂无刷电机「定子磁场旋转 → 带动转子」的过程,理解负载角与失步<br>
+    2. 看懂光电编码器「码盘转 → 明暗脉冲 → 计数测角」的完整链路<br>
+    3. 看懂欠驱动手指「一个电机 + 腱绳 → 多关节自适应弯曲」的机理<br>
+    <b>建议用时:</b>约 25 分钟 · 🖱 左键拖动旋转 / 滚轮缩放 / 控制栏调速
+  </details>
 
   <h2><span class="h2-num">2</span> 本节自测</h2>
   <div class="quiz">
@@ -222,7 +278,7 @@
    - ③ 欠驱动手指:1 电机 + 腱绳 + 双指各 3 关节串联屈指链
      (指节 −Y 延伸/绕 X 弯曲/子节挂父节末端),腱绳逐帧跟随
    ===================================================================== */
-var LAB = { T:null, renderer:null, scene:null, cam:null, lab:0, raf:0, t:0, speed:1, paused:false,
+var LAB = { T:null, renderer:null, scene:null, cam:null, lab:3, dirty:true, angle:0, view:"split", split:1, zoom:1, mechBase:0, raf:0, t:0, speed:1, paused:false,
              yaw:0.8, pitch:0.35, dist:7, drag:null, loadAngle:0.4, encDir:1 };
 
 (function loadThree(){
@@ -242,11 +298,20 @@ var LAB = { T:null, renderer:null, scene:null, cam:null, lab:0, raf:0, t:0, spee
     Promise.race([
       import(/* @vite-ignore */ SOURCES[i]).then(function(m){
         if(!m || !m.WebGLRenderer) throw new Error('bad');
-        boot(m);
+        return m;
       }),
       new Promise(function(res, rej){ setTimeout(function(){ rej(new Error('超时')); }, 15000); })
-    ]).catch(function(){ i++; tryNext(); });
+    ]).then(function(m){
+      try{boot(m);}catch(err){
+        console.warn(err);
+        var tip=document.getElementById('loadTip');
+        tip.style.display='block';
+        tip.textContent='当前设备无法绘制 3D 模型，仍可使用角度换算。';
+        showAngleStudy();
+      }
+    },function(){ i++; tryNext(); });
   }
+  showAngleStudy();
   tryNext();
 })();
 
@@ -259,7 +324,7 @@ function boot(THREE){
   cvWrap.appendChild(cv);
   var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   var w = cvWrap.clientWidth || 640, h = cvWrap.clientHeight || 520;
   renderer.setSize(w, h);
@@ -290,17 +355,42 @@ function boot(THREE){
   cv.addEventListener('pointerdown', function(e){ LAB.drag = {x:e.clientX, y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(err){} });
   cv.addEventListener('pointermove', function(e){
     if(!LAB.drag) return;
+    LAB.dirty=true;
+    if(LAB.lab===3 && LAB.view==='front'){
+      LAB.view='join';
+      document.querySelector('[data-view="front"]').setAttribute('aria-pressed','false');
+      document.querySelector('[data-view="join"]').setAttribute('aria-pressed','true');
+    }
     LAB.yaw -= (e.clientX - LAB.drag.x) * 0.008;
     LAB.pitch = Math.max(-1.1, Math.min(1.25, LAB.pitch + (e.clientY - LAB.drag.y) * 0.006));
     LAB.drag = {x:e.clientX, y:e.clientY};
   });
   cv.addEventListener('pointerup', function(){ LAB.drag = null; });
-  cv.addEventListener('wheel', function(e){ e.preventDefault(); LAB.dist = Math.max(2, Math.min(18, LAB.dist + (e.deltaY>0?0.5:-0.5))); }, {passive:false});
-  window.addEventListener('resize', function(){
+  cv.addEventListener('pointercancel',function(){ LAB.drag=null; });
+  cv.addEventListener('wheel', function(e){ e.preventDefault();
+    LAB.dirty=true;
+    if(LAB.lab===0||LAB.lab===3){
+      LAB.zoom=Math.min(2.4,Math.max(.65,LAB.zoom*(e.deltaY>0 ? .92:1.08))); return;
+    }
+    LAB.dist = Math.max(2, Math.min(18, LAB.dist + (e.deltaY>0?0.5:-0.5))); }, {passive:false});
+  function fitView(){
+    LAB.dirty=true;
     var w2 = cvWrap.clientWidth || 640, h2 = cvWrap.clientHeight || 520;
     cam.aspect = w2/h2; cam.updateProjectionMatrix();
     renderer.setSize(w2, h2);
-  });
+  }
+  if(window.ResizeObserver) new ResizeObserver(fitView).observe(cvWrap);
+  window.addEventListener('resize',fitView);
+  var visible=true;
+  if(window.IntersectionObserver) new IntersectionObserver(function(entries){
+    visible=entries[0].isIntersecting;LAB.dirty=true;
+  }).observe(cvWrap);
+  function setBackground(){
+    scene.background.set(document.body.dataset.theme==='dark'?0x1b2532:0xf5f7fa);
+    LAB.dirty=true;
+  }
+  setBackground();
+  new MutationObserver(setBackground).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
 
   LAB.groups = [ new THREE.Group(), new THREE.Group(), new THREE.Group() ];
   LAB.groups.forEach(function(g){ scene.add(g); });
@@ -309,90 +399,148 @@ function boot(THREE){
   buildEncoderLab(LAB.groups[1]);
   buildHandLab(LAB.groups[2]);
   LAB.ready = true;
-  switchLab(0);
-
+  switchLab(LAB.lab);
   var last = performance.now();
   (function loop(now){
     var dt = Math.min((now-last)/1000, 0.05); last = now;
-    if(!document.hidden && LAB.ready){
-      if(!LAB.paused){ LAB.t += dt * LAB.speed; }
-      animateMotor(dt);
-      animateEncoder(dt);
-      animateHand(dt);
-      camPos();
-      renderer.render(scene, cam);
+    var running=LAB.lab!==3 && !LAB.paused;
+    if(visible && !document.hidden && LAB.ready && (running || LAB.dirty)){
+      LAB.dirty=false;
+      if(running) LAB.t += dt * LAB.speed;
+      if(LAB.lab===0 || LAB.lab===3){
+        renderer.render(scene, animateMotor(LAB.paused && LAB.lab===0?0:dt));
+      }else{
+        if(running) animateEncoder(dt);
+        animateHand();camPos();renderer.render(scene,cam);
+      }
     }
     requestAnimationFrame(loop);
   })(last);
 }
 
 /* ---------- ① 无刷电机:旋转磁场 + 负载角 + 失步 ---------- */
-function buildMotorLab(g){
-  var T = LAB.T;
-  var alu = new T.MeshStandardMaterial({ color:0xb9c2cc, metalness:0.3, roughness:0.45 });
-  var copper = new T.MeshStandardMaterial({ color:0xc47b2d, metalness:0.4, roughness:0.35 });
-  var magnet = new T.MeshStandardMaterial({ color:0x3b3f4a, metalness:0.3, roughness:0.5 });
-  var steel = new T.MeshStandardMaterial({ color:0xd8dde4, metalness:0.4, roughness:0.35 });
+/* 所有环件共用 Z 轴。静态拆解与旋转演示复用同一套几何、材质和 WebGL 上下文。 */
+function buildMotorLab(rig){
+ var T=LAB.T, PI=Math.PI, tau=2*PI, markers=[];
+ var stator=new T.Group(),rotor=new T.Group();
+ rig.add(stator,rotor);
+ var env=document.createElement('canvas');env.width=1024;env.height=512;var c=env.getContext('2d'),gr=c.createLinearGradient(0,0,0,512);
+ gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,'#939baa');gr.addColorStop(.55,'#343841');gr.addColorStop(.85,'#cbd2d6');gr.addColorStop(1,'#808187');c.fillStyle=gr;c.fillRect(0,0,1024,512);
+ c.fillStyle='#ffffff';c.fillRect(5,78,130,310);c.fillRect(334,76,210,162);c.fillRect(700,40,62,390);c.fillRect(775,42,10,390);c.fillRect(910,210,43,201);
+ c.fillStyle='#15191f';c.fillRect(201,86,70,298);c.fillRect(570,140,60,280);c.fillRect(842,60,50,330);
+ var tex=new T.CanvasTexture(env);tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;LAB.env=tex;
+ function lamp(x,y,z,s){var l=new T.DirectionalLight(0xfffafa,s);l.position.set(x,y,z);rig.add(l)}
+ lamp(4,7,5,2.1);lamp(-5,2,-3,1.7);lamp(-5,-3,4,.65);
+ function mat(color,rough,metal){return new T.MeshStandardMaterial({color:color,metalness:metal,roughness:rough,envMapIntensity:1.25})}
+ var steel=mat(0xb4bdc5,.28,.77),edge=mat(0xe3e6ea,.19,.86),iron=mat(0x404853,.38,.69),dark=mat(0x1e252d,.32,.6),copper=mat(0xcc632e,.24,.76),cu2=mat(0xee8541,.26,.78),core=mat(0x12151a,.55,.48),red=mat(0xff5a0b,.35,.14),mag=mat(0x77808c,.3,.69);
+ function mesh(p,g,m,z){var o=new T.Mesh(g,m);o.position.z=z||0;p.add(o);return o}
+ function shape(p,s,d,z,m,b){b=b||.008;return mesh(p,new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:32}),m,z-d/2+b)}
+ function ring(p,r,R,d,z,m,n,loc,size){
+ var s=new T.Shape();s.absarc(0,0,R,0,tau,false);
+ function hole(x,y,a){var h=new T.Path();h.absarc(x,y,a,0,tau,true);s.holes.push(h)}
+ hole(0,0,r);for(var k=0;k<n;k++){var a=k*tau/n;hole(loc*Math.cos(a),loc*Math.sin(a),size)}
+ return shape(p,s,d,z,m,Math.min(.012,d/4))}
+ function sector(p,r,R,angle,d,z,m){var s=new T.Shape(),a=angle/2;s.absarc(0,0,R,-a,a,false);s.absarc(0,0,r,a,-a,true);s.closePath();return shape(p,s,d,z,m)}
+ function disc(p,x,y,r,z,m,n){var o=mesh(p,new T.CylinderGeometry(r,r,.023,n||32),m,z);o.rotation.x=PI/2;o.position.x=x;o.position.y=y}
+ function repeat(p,obj,n){for(var i=1;i<n;i++){var o=obj.clone();o.rotation.z+=tau*i/n;p.add(o)}p.add(obj)}
+ ring(stator,2.32,2.59,1.22,0,iron,12,2.46,.063);
+ ring(stator,2.59,2.65,1.14,0,steel);
+ for(var j=-1;j<=1;j+=2){ring(stator,2.32,2.63,.057,j*.621,steel,12,2.46,.073);ring(stator,2.59,2.64,.04,j*.643,edge)}
+ for(var j=-4;j<=4;j++){ring(stator,2.647,2.659,.048,j*.111,iron)}
+ var tooth=new T.Group();sector(tooth,1.59,2.32,.13,1.1,0,iron);sector(tooth,1.52,1.64,.45,1.13,0,steel);
+ var path=new T.CurvePath(),points=[],y=.29,z=.59,r=.145;
+ for(var j=0;j<4;j++){var aa=j*PI/2,cy=(j===1||j===2?-1:1)*(y-r),cz=(j>1?-1:1)*(z-r);
+ for(var k=0;k<=7;k++){var a=aa+k*PI/14;points.push(new T.Vector3(0,cy+r*Math.cos(a),cz+r*Math.sin(a)))}}
+ for(var u=0;u<points.length;u++)path.add(new T.LineCurve3(points[u],points[(u+1)%points.length]));
+ var wire=new T.TubeGeometry(path,68,.036,7,true);
+ for(var i=0;i<9;i++){var o=mesh(tooth,wire,i%3?copper:cu2,0);o.position.x=1.69+i*.073;o.scale.y=.98+.037*i}
+ repeat(stator,tooth,12);
+ ring(rotor,.40,1.29,1.02,0,iron,7,.865,.206);ring(rotor,1.28,1.32,1.05,0,core);
+ var block=new T.Group();sector(block,1.317,1.44,.403,1.06,0,mag);sector(block,1.33,1.435,.39,.025,.54,steel);repeat(rotor,block,14);
+ for(var side=-1;side<=1;side+=2){
+ ring(rotor,.37,1.285,.06,.539*side,dark,7,.865,.211);
+ ring(rotor,1.17,1.21,.026,.575*side,steel);ring(rotor,.42,.59,.11,.58*side,steel);ring(rotor,.32,.477,.16,.64*side,edge);
+ var bolts=new T.Group();disc(bolts,.86,0,.096,.577*side,steel);disc(bolts,.86,0,.049,.584*side,core,6);bolts.rotation.z=PI/7;repeat(rotor,bolts,7)}
+ ring(rotor,.114,.32,2.24,.14,steel);ring(rotor,.113,.313,.036,1.278,edge);
+ ring(rotor,.108,.132,.031,1.284,dark);
+ var tick=new T.Group();sector(tick,1.215,1.44,.092,.027,.606,red);tick.rotation.z=3*PI/7;rotor.add(tick);
+ function letter(value){
+ var ca=document.createElement('canvas');ca.width=ca.height=128;var ctx=ca.getContext('2d');
+ ctx.font='bold 100px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=value==='N'?'#fff9ef':'#c2ced7';ctx.fillText(value,64,69);
+ var map=new T.CanvasTexture(ca);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshBasicMaterial({map:map,transparent:true,depthWrite:false})}
+ function badge(value){
+ var ca=document.createElement('canvas');ca.width=ca.height=128;var ctx=ca.getContext('2d');
+ ctx.beginPath();ctx.arc(64,64,60,0,tau);ctx.fillStyle=value==='N'?'#134d8e':'#8f341d';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.stroke();
+ ctx.font='bold 84px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(value,64,68);
+ var map=new T.CanvasTexture(ca);map.colorSpace=T.SRGBColorSpace;
+ return new T.SpriteMaterial({map:map,transparent:true,depthTest:false,depthWrite:false})}
+ var nb=badge('N'),sb=badge('S');
+ var N=letter('N'),S=letter('S');
+ for(var k=0;k<14;k++){
+ var label=mesh(rotor,new T.PlaneGeometry(.177,.177),k%2?S:N,.593);
+ var theta=k*PI/7;
+ label.position.x=1.108*Math.cos(theta);label.position.y=1.108*Math.sin(theta);label.rotation.z=theta-PI/2;
+ var mk=new T.Sprite(k%2?sb:nb);mk.position.copy(label.position);mk.position.z=.75;mk.renderOrder=5;markers.push(mk);rotor.add(mk)
+ }
 
-  /* 定子:环形轭 + 12 齿 + 铜绕组 */
-  var stator = new T.Group();
-  var yoke = new T.Mesh(new T.TorusGeometry(1.6, 0.28, 16, 48), alu);
-  stator.add(yoke);
-  var wg = new T.Mesh(new T.CylinderGeometry(1.9, 1.9, 0.5, 48, 1, true), alu);
-  wg.rotation.x = Math.PI/2; wg.material = alu.clone(); wg.material.side = T.DoubleSide;
-  stator.add(wg);
-  for(var i=0;i<12;i++){
-    var a = i*Math.PI/6;
-    var tooth = new T.Mesh(new T.BoxGeometry(0.28, 0.5, 0.5), steel);
-    tooth.position.set(Math.cos(a)*1.5, 0, Math.sin(a)*1.5);
-    tooth.rotation.y = -a;
-    stator.add(tooth);
-    var coil = new T.Mesh(new T.TorusGeometry(0.22, 0.09, 10, 20), copper);
-    coil.position.set(Math.cos(a)*1.78, 0, Math.sin(a)*1.78);
-    coil.rotation.y = -a + Math.PI/2; coil.rotation.x = Math.PI/2;
-    stator.add(coil);
-  }
-  g.add(stator);
-
-  /* 转子:磁钢 14 极 + 轴 */
-  var rotor = new T.Group();
-  var rim = new T.Mesh(new T.CylinderGeometry(1.25, 1.25, 0.6, 48, 1, true), alu);
-  rim.rotation.x = Math.PI/2; rim.material = alu.clone(); rim.material.side = T.DoubleSide;
-  rotor.add(rim);
-  for(i=0;i<14;i++){
-    var a2 = i*Math.PI*2/14;
-    var mag = new T.Mesh(new T.CylinderGeometry(1.32, 1.32, 0.5, 10, 1, false, 0, Math.PI*2/14 - 0.08), magnet);
-    mag.rotation.x = Math.PI/2; mag.rotation.z = -a2;
-    rotor.add(mag);
-  }
-  var shaft = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 2.4, 20), steel);
-  shaft.rotation.x = Math.PI/2;
-  rotor.add(shaft);
-  g.add(rotor);
-
-  /* 合成磁场箭头(绿色) + 转子 d 轴(橙色) */
-  var field = new T.ArrowHelper(new T.Vector3(1,0,0), new T.Vector3(0,0,0), 2.4, 0x22c55e, 0.28, 0.16);
-  g.add(field);
-  var dAxis = new T.ArrowHelper(new T.Vector3(1,0,0), new T.Vector3(0,0,0), 2.0, 0xf97316, 0.22, 0.14);
-  g.add(dAxis);
-
-  LAB.motor = { rotor:rotor, field:field, dAxis:dAxis, stator:stator };
+ var field=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(0,0,1.36),2.68,0x16a34a,.28,.18);
+ var dAxis=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(0,0,1.38),2.1,0xea580c,.26,.16);
+ rig.add(field,dAxis);
+ LAB.motor={rotor:rotor,stator:stator,field:field,dAxis:dAxis,markers:markers,cam:new T.OrthographicCamera(-5,5,5,-5,.1,60)};
+ LAB.motor.cam.position.z=20;
 }
 
+function setMotorView(mode){
+ LAB.view=mode; LAB.yaw=mode==='front'?0:-.86; LAB.pitch=mode==='front'?0:.42;
+ LAB.zoom=1;
+ var buttons=document.querySelectorAll('[data-view]');
+ for(var i=0;i<buttons.length;i++) buttons[i].setAttribute('aria-pressed',buttons[i].getAttribute('data-view')===mode?'true':'false');
+ LAB.dirty=true;
+}
+function setAngle(n){
+ LAB.angle=+n;
+ document.getElementById('myAngle').value=n;
+ document.getElementById('myMech').textContent=n+'°';
+ document.getElementById('myElec').textContent=7*n+'°';
+ document.getElementById('myCycle').style.width=n/3.6+'%';
+ LAB.dirty=true;
+}
 function animateMotor(dt){
-  if(!LAB.motor || LAB.lab !== 0) return;
-  var M = LAB.motor;
-  /* 失步判据与教学口径统一:转矩 ∝ sin(负载角),90°(π/2≈1.57 rad)时最大,
-     超过 90° 转矩回落 → 同步力矩拉不住转子 → 失步 */
-  var stalled = LAB.loadAngle >= Math.PI/2;
-  /* 转子角用增量式积分:同步时按 0.8 rad/s 推进;失步时停在当前相位只加抖动;
-     解除失步后从当前角继续转——不再跳回绝对时钟,消除视觉突跳 */
-  if(LAB.mechBase === undefined){ LAB.mechBase = LAB.t * 0.8; }
-  if(!stalled){ LAB.mechBase += dt * 0.8 * LAB.speed; }
-  var mech = LAB.mechBase + (stalled ? Math.sin(LAB.t * 30) * 0.06 : 0);
-  M.rotor.rotation.y = mech;
-  M.field.rotation.y = LAB.t * 0.8 + LAB.loadAngle;
-  M.dAxis.rotation.y = mech;
+ var m=LAB.motor,rig=LAB.groups[0],study=LAB.lab===3;
+ var target=study && LAB.view==='split'?1:0;
+ var split=LAB.split;
+ if(Math.abs(split-target)>.001 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+   split+=(target-split)*Math.min(1,dt*12);
+   LAB.dirty=true;
+ }else split=target;
+ LAB.split=split;
+ var cam=m.cam,w=LAB.renderer.domElement.clientWidth,h=LAB.renderer.domElement.clientHeight;
+ var ratio=w/h, frame=Math.max((w<500?8.25:7.45)+split*.6,(7.4+split*3.6)/ratio)/LAB.zoom;
+ cam.top=frame/2;cam.bottom=-frame/2;cam.left=-frame*ratio/2;cam.right=-cam.left;
+ cam.updateProjectionMatrix();
+ rig.rotation.order='YXZ';rig.rotation.set(LAB.pitch,LAB.yaw,0);
+ m.rotor.position.z=split*4.35*.54;m.stator.position.z=-split*4.35*.46;
+ m.field.visible=m.dAxis.visible=!study;
+ for(var k=0;k<m.markers.length;k++){
+   var marker=m.markers[k];
+   marker.visible=study && LAB.view==='front' && split<.01;
+   if(marker.visible)marker.scale.setScalar(Math.min(.515,frame*25/h));
+ }
+ if(study){
+   m.rotor.rotation.z=LAB.angle*Math.PI/180;
+ }else{
+   /* 绿色与橙色箭头代表空间方向，7 对极的电角差需除以 7。失步段只作示意。 */
+   var stalled=LAB.loadAngle>Math.PI/2;
+   if(!stalled) LAB.mechBase+=dt*.8*LAB.speed;
+   var mech=LAB.mechBase+(stalled?Math.sin(LAB.t*30)*.04:0);
+   m.rotor.rotation.z=mech;
+   m.dAxis.rotation.z=mech;
+   if(stalled) LAB.fieldBase=(LAB.fieldBase || 0)+dt*.8*LAB.speed;
+   else LAB.fieldBase=mech;
+   m.field.rotation.z=LAB.fieldBase+LAB.loadAngle/7;
+ }
+ return cam;
 }
 
 /* ---------- ② 光电编码器:码盘 + LED + 光电管 + 脉冲计数 ---------- */
@@ -405,22 +553,21 @@ function buildEncoderLab(g){
   var pcb = new T.MeshStandardMaterial({ color:0x0d3d1f, roughness:0.6, metalness:0.15 });
 
   var body = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 0.45, 48, 1, true), shell);
-  body.rotation.x = Math.PI/2; body.material = shell.clone(); body.material.side = T.DoubleSide;
+  body.material = shell.clone(); body.material.side = T.DoubleSide;
   g.add(body);
 
   /* 码盘(36 缝) */
   var disc = new T.Group();
   var plate = new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 0.06, 64), glass);
-  plate.rotation.x = Math.PI/2; disc.add(plate);
+  disc.add(plate);
   for(var i=0;i<36;i++){
     var a = i*Math.PI/18;
-    var line = new T.Mesh(new T.BoxGeometry(0.025, 0.1, 0.38), new T.MeshStandardMaterial({ color:0x111418, roughness:0.4 }));
+    var line = new T.Mesh(new T.BoxGeometry(0.38, 0.08, 0.055), new T.MeshStandardMaterial({ color:0x111418, roughness:0.4 }));
     line.position.set(Math.cos(a)*0.75, 0, Math.sin(a)*0.75);
     line.rotation.y = -a;
     disc.add(line);
   }
   var dshaft = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1.4, 16), dark);
-  dshaft.rotation.x = Math.PI/2;
   disc.add(dshaft);
   g.add(disc);
 
@@ -437,10 +584,10 @@ function buildEncoderLab(g){
   beam.position.set(0.75, 0, 0);
   g.add(beam);
   var pcbM = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 0.06, 48), pcb);
-  pcbM.rotation.x = Math.PI/2; pcbM.position.y = -0.72;
+  pcbM.position.y = -0.72;
   g.add(pcbM);
 
-  LAB.encoder = { disc:disc, beam:beam, led:ledM, prevSlot:false, pulses:0, uiSkip:0 };
+  LAB.encoder = { disc:disc, beam:beam, led:ledM, pulses:0, uiSkip:0 };
 }
 
 function animateEncoder(dt){
@@ -450,22 +597,19 @@ function animateEncoder(dt){
   E.disc.rotation.y += dAng;
   /* 光束闪烁 = 缝经过光电管 */
   var ang = E.disc.rotation.y;
-  var slot = Math.abs(Math.sin(ang * 18)) < 0.55;
-  if(slot && !E.prevSlot){
-    /* 每逢「遮→透」跳变计 1 个脉冲;反转时计数为负 → 直观演示判向 */
-    E.pulses += (dAng >= 0 ? 1 : -1);
-  }
-  E.prevSlot = slot;
+  /* 光源位于 +X，刻线与光源对齐时遮挡。按跨过的周期计数，低帧率也不漏脉冲。 */
+  var slot = Math.abs(Math.sin(ang * 18)) > 0.61;
+  E.pulses = Math.round(ang * 36 / (2 * Math.PI));
   E.beam.material.opacity = slot ? 0.75 : 0.15;
   E.beam.material.emissiveIntensity = slot ? 1.4 : 0.2;
-  E.beam.material.needsUpdate = true;
+
   /* 实时读数:脉冲计数 + 角度估算(每 6 帧刷一次 DOM,省开销) */
   if(++E.uiSkip >= 6){
     E.uiSkip = 0;
     var pc = document.getElementById('encPulses');
     if(pc) pc.textContent = (E.pulses > 0 ? '+' : '') + E.pulses;
     var ac = document.getElementById('encAngle');
-    if(ac) ac.textContent = (((ang * 180 / Math.PI) % 360 + 360) % 360).toFixed(1);
+    if(ac) ac.textContent = (((E.pulses * 10) % 360 + 360) % 360).toFixed(1);
   }
 }
 
@@ -567,17 +711,41 @@ function animateHand(){
 
 /* ---------- 切换实验室 ---------- */
 function switchLab(i){
-  if(!LAB.groups) return;
-  LAB.lab = i;
-  LAB.groups.forEach(function(g, k){ g.visible = (k === i); });
-  var dists = [7.5, 7.5, 6.8];
-  LAB.dist = dists[i];
-  LAB.yaw = 0.8; LAB.pitch = 0.35;
-  if(i === 2){ LAB.pitch = 0.28; }   /* 手指实验室俯角略低,突出屈指链 */
-  var tabs = document.querySelectorAll('#myTabs button');
-  for(var k=0;k<tabs.length;k++){ tabs[k].classList.toggle('on', k===i); }
-  buildRight();
-  buildCtl();
+  LAB.lab=i;
+  var tabs=document.querySelectorAll('#myTabs button');
+  for(var k=0;k<tabs.length;k++){
+    var on=[3,0,1,2][k]===i;
+    tabs[k].classList.toggle('on',on);tabs[k].setAttribute('aria-pressed',on);
+  }
+  if(!LAB.ready) return;
+  LAB.dirty=true;
+  LAB.groups.forEach(function(g,k){g.visible=k===(i===3?0:i);});
+  LAB.scene.environment=i===0||i===3?LAB.env:null;
+  if(i===3){LAB.split=1;}
+  LAB.dist=i===2?6.8:4.35;
+  LAB.yaw=.8; LAB.pitch=i===2 ? .28:.68;
+  document.getElementById('viewModes').hidden=i!==3;
+  document.getElementById('ctlBar').hidden=i===3;
+  if(i===3){showAngleStudy();return;}
+  if(i===0){LAB.split=0;setMotorView('front');}
+  buildRight();buildCtl();
+}
+
+function showAngleStudy(){
+  document.getElementById('rightPanel').innerHTML=
+    '<div class="my-angle"><h4>转子转过 10°，电角度变了多少？</h4>'+
+    '<label for="myAngle">机械角位移 <output id="myMech"></output></label>'+
+    '<input type="range" min="0" max="360" step="1" id="myAngle" oninput="setAngle(this.value)">'+
+    '<div class="my-presets"><button>0°</button><button>10°</button><button>90°</button><button>360°</button></div>'+
+    '<div class="my-read">累计电角位移 <output id="myElec"></output></div>'+
+    '<div class="my-track"><div id="myCycle"></div></div>'+
+    '<p>点「正视」数一圈。14 块磁钢组成 7 对磁极，转子每转一圈，电角度走过 7 个周期。上面每格代表一个周期。</p>'+
+    '<a href="../02_硬件基础/07_电机选型计算专题.html#pole-pairs">极对数怎样影响电机选型？ →</a></div>';
+  document.querySelectorAll('.my-presets button').forEach(function(b){
+    b.onclick=function(){setAngle(parseInt(b.textContent,10));};
+  });
+  document.getElementById('footNote').textContent='12 槽 14 极教学模型 · 尺寸与绕组已简化。试着对比 0° 和 360°，为什么橙色标记回到了原位，累计电角度却不同？';
+  setMotorView('split');setAngle(LAB.angle);
 }
 
 /* ---------- 右侧原理讲解 ---------- */
@@ -587,7 +755,7 @@ function buildRight(){
     { t:'🧲 无刷电机 · 旋转磁场与 FOC', html:'<div class="my-pr">' +
       '<b>① 结构:</b>定子(外侧灰色轭 + 12 齿 + 金色铜绕组)静止;转子(内侧 14 块深色磁钢 N/S 交替)随轴转。<br>' +
       '<b>② 旋转磁场:</b>三相电流按正弦相位通入 12 齿绕组,合成磁场(绿色箭头)匀速旋转——<b>磁场本身不转,是绕组电流相位在转</b>。<br>' +
-      '<b>③ 负载角:</b>绿色磁场领先橙色转子 d 轴一个角度 = 负载角(δ)。转矩 ∝ sin(δ),<b>90° 时转矩最大</b>。拖动下方滑杆增大负载角:<br>'
+      '<b>③ 负载角:</b>滑块显示电角差 δ。模型有 7 对极，两箭头在空间中的夹角为 δ/7。转矩 ∝ sin(δ),<b>90° 时转矩最大</b>。拖动下方滑杆增大负载角:<br>'
       + '<b>· 0~90°:</b>磁场拉着转子同步转(正常 FOC),转矩随 δ 增大<br>'
       + '<b>· &gt;90°(1.57 rad):</b>sin(δ) 回落,拉不住转子 → <b style="color:#f87171">失步</b>:转子骤停抖动,磁场继续空转<br>' +
       '<b>④ 为什么 90° 是临界点:</b>磁场与磁钢夹角越大切向拉力越大;90° 后力臂分量反而变小 → 转矩跌、失步。右侧「转矩比」= sin(δ) 实时可见。</div>' },
@@ -610,29 +778,30 @@ function buildCtl(){
   var el = document.getElementById('ctlBar');
   var html = '';
   if(LAB.lab === 0){
-    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
+    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;LAB.dirty=true;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
       + '<label>转速 <input type="range" min="0.1" max="3" step="0.1" value="' + LAB.speed + '" oninput="LAB.speed=+this.value"></label>'
-      + '<label style="color:#f97316">负载角 δ <input type="range" min="0" max="2.2" step="0.01" value="' + LAB.loadAngle + '" oninput="LAB.loadAngle=+this.value;syncMotorReadout()"></label>'
+      + '<label style="color:#f97316">负载角 δ <input type="range" min="0" max="2.2" step="0.01" value="' + LAB.loadAngle + '" oninput="LAB.loadAngle=+this.value;LAB.dirty=true;syncMotorReadout()"></label>'
       + '<span id="loadVal" style="font-family:Consolas,monospace;color:#f97316;font-size:12.5px">' + LAB.loadAngle.toFixed(2) + ' rad</span>'
       + '<span id="tqVal" style="font-family:Consolas,monospace;font-size:12.5px"></span>'
       + '<span style="font-size:12px;color:#64748b">超过 90°(≈1.57 rad) 失步</span>';
   } else if(LAB.lab === 1){
-    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
+    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;LAB.dirty=true;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
       + '<button onclick="LAB.encDir=-LAB.encDir;buildCtl()">↔ 反转</button>'
       + '<label>转速 <input type="range" min="0.2" max="4" step="0.1" value="' + LAB.speed + '" oninput="LAB.speed=+this.value"></label>'
       + '<span style="font-size:12.5px;font-family:Consolas,monospace">累计脉冲 <b id="encPulses" style="color:#2563eb">+0</b></span>'
       + '<span style="font-size:12.5px;font-family:Consolas,monospace">角度 ≈ <b id="encAngle" style="color:#2563eb">0.0</b>°</span>'
       + '<span style="font-size:12px;color:#64748b">每过一条缝 → 1 个脉冲,反转计数变负</span>';
   } else {
-    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
+    html = '<button class="' + (LAB.paused?'':'on') + '" onclick="LAB.paused=!LAB.paused;LAB.dirty=true;buildCtl()">' + (LAB.paused?'▶ 继续':'⏸ 暂停') + '</button>'
       + '<label>抓握速度 <input type="range" min="0.2" max="2" step="0.1" value="' + LAB.speed + '" oninput="LAB.speed=+this.value"></label>'
       + '<span style="font-size:12px;color:#64748b">观察近端 → 中端 → 末端依次弯曲</span>';
   }
   el.innerHTML = html;
   if(LAB.lab === 0){ syncMotorReadout(); }
+  if(LAB.lab === 1){ LAB.encoder.uiSkip=6; animateEncoder(0); }
   var fn = document.getElementById('footNote');
   var NOTES = [
-    '<b>📌 怎么用:</b>拖动绿色负载角滑杆越过 <b>90°(1.57)</b>,亲眼看「失步」——同时观察「转矩比 = sin δ」先升到 1.00 再回落,这是 FOC 调试中最常见的故障现象。',
+    '<b>📌 怎么用:</b>这是简化的正弦转矩示意，失步阈值仅为演示设定。拖动负载角滑杆越过 <b>90°(1.57)</b>,亲眼看「失步」——同时观察「转矩比 = sin δ」先升到 1.00 再回落,实际失步还取决于负载和控制方式。',
     '<b>📌 怎么用:</b>注意光束的明暗闪烁节奏与码盘转速的关系;看「累计脉冲/角度」实时计数,点「反转」看计数变负(判向原理)。',
     '<b>📌 怎么用:</b>手指弯曲是「近→中→末」顺序,不是同时——把抓握放慢(speed 拉小)数一数三个关节的启动先后。'
   ];

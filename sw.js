@@ -1,37 +1,39 @@
 /* ============================================================
    人形机器人学习站 · 全站 Service Worker(离线缓存)
-   - 预缓存 CORE(首装即装): 首页 / 全站样式与脚本 / 404 页 / 学习工具高频页
-   - 预缓存 LAZY(V2.1.31 拆层): 大体积题库数据 ib-data a/b/c/d(约 693KB)移出首装清单,
-     activate 后延迟 3 秒逐个后台补装(跳过已有)——首访/发版重下不与首屏抢带宽,
-     "未访问也能离线刷题"保留;一键自检 C16 对两层数组统一做存在性检查
-   - 静态资源(_assets): stale-while-revalidate(先缓存后台更新,改代码无需 bump CACHE)
-   - 页面: stale-while-revalidate(访问过的页面离线可用)
-   - 00_3D 目录: 交给 3D 页自己的 Service Worker(本 sw 不碰)
-   - ⚠ 双SW纪律: 改动任一覆盖域内的文件后,必须 bump 对应 CACHE/SW_VERSION,否则用户端永远吃旧文件
-   - 版本: V2.2.36 · 2026-10-16(升级站点时改 CACHE 名以强制更新;activate 收敛为只清 hrl-site- 域缓存(A-57 缓存互删根治),en-audio MP3 走 _assets SWR 播放时缓存+MD5 寻址不回源;V2.1.31 起预缓存拆 CORE/LAZY 两层,V2.1.32 加 KaTeX CDN cache-first 特例(A-28),V2.1.33 补 srs.js/mistakes.js 进 CORE,V2.2.0 补串口调试助手入口页进 CORE + 子应用 17 个文件进 LAZY(约 230KB,不抢首屏),V2.2.2 补 aichan.js 进 LAZY,V2.2.3~V2.2.36 子应用文件清单未变(仅内容更新,靠 CACHE 名刷新))
+   - 版本: V2.2.38 · 2026-12-17
+   - 首装只取首页、样式、搜索和复习。页面就绪后再请求后台预存其他工具。
+   - 3D 整机与模型由独立 SW 管理。普通页面访问的电机实验与引擎也按需缓存。
+   - 根缓存归 hrl-site- 所有，不能清空 robot-3d- 缓存。
    ============================================================ */
-var CACHE = "hrl-site-v2.2.36";
+var CACHE = "hrl-site-v2.2.38";
+/* 首装只预存首页、搜索与复习。其他工具在激活后分批补齐。 */
 var PRECACHE = [
   "./index.html",
   "./404.html",
   "./_assets/site.css",
+  "./_assets/glass.css",
   "./_assets/site.js",
+  "./_assets/site-sections.js",
+  "./_assets/quiz-bank.js",
+  "./_assets/srs.js",
+  "./_assets/search-index.js"
+];
+
+var LAZY_PRECACHE = [
+  "./_assets/robo-q.webp",
   "./_assets/notes.js",
   "./_assets/reader.js",
   "./_assets/pb.js",
-  "./_assets/search-index.js",
   "./_assets/page-meta.js",
   "./_assets/path-data.js",
   "./_assets/en-terms.js",
   "./_assets/quest-data.js",
   "./_assets/ai-assistant.js",
-  "./_assets/srs.js",
   "./_assets/mistakes.js",
-  "./_assets/quiz-bank.js",
   "./_assets/en-interview-data.js",
   "./_assets/en-dict.js",
   "./_assets/en-notes.js",
-  "./_assets/en-audio-map.js",   /* V2.1.23:内置音频清单;MP3 本体走 _assets SWR 播放时缓存 */
+  "./_assets/en-audio-map.js",
   "./06_学习工具/19_学习笔记.html",
   "./06_学习工具/20_笔记排版器.html",
   "./06_学习工具/11_保研复试面试题库.html",
@@ -41,16 +43,7 @@ var PRECACHE = [
   "./06_学习工具/14_个人作品台.html",
   "./06_学习工具/17_AI_Agent介绍.html",
   "./06_学习工具/18_学习路径规划.html",
-  "./06_学习工具/21_串口调试助手.html"   /* V2.2.0:入口页;子应用本体在 LAZY 层 */
-];
-
-/* V2.1.31: 大件题库数据(4 件约 693KB,仅题库/闯关两页按需 loadScript 使用)拆出首装
-   预缓存,改 activate 后延迟补装——首访/发版重下不再与首屏资源抢带宽,
-   补装完成后"未访问也能离线打开题库"的承诺不变。
-   V2.2.0: 串口调试助手子应用(外壳 + 样式 + 14 个业务脚本,约 230KB)同样放本层:
-   它是整目录可拷走的独立工具,但并非每个访客都会访问,没必要占用首装带宽;
-   延迟补装后"打开网页即可离线使用"的承诺仍然成立(单文件缺失只跳过,不阻断 install)。 */
-var LAZY_PRECACHE = [
+  "./06_学习工具/21_串口调试助手.html",
   "./_assets/ib-data-a.js",
   "./_assets/ib-data-b.js",
   "./_assets/ib-data-c.js",
@@ -82,7 +75,7 @@ self.addEventListener("install", function(e){
        就会把所有用户锁死在旧版本缓存里,页面"新旧混杂、时好时坏" */
     caches.open(CACHE).then(function(c){
       return Promise.all(PRECACHE.map(function(u){
-        return fetch(u, { cache:"reload" }).then(function(r){
+        return fetch(u, { cache:"no-cache" }).then(function(r){
           if(!r.ok){ console.warn("[SW] 预缓存跳过(非200):", u, r.status); return; }
           return c.put(u, r);
         }).catch(function(err){ console.warn("[SW] 预缓存失败(网络):", u, err); });
@@ -100,25 +93,29 @@ self.addEventListener("activate", function(e){
     caches.keys().then(function(keys){
       return Promise.all(keys.filter(function(k){ return k.indexOf("hrl-site-") === 0 && k !== CACHE; }).map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); })
-    /* V2.1.31: 延迟 3 秒后台补装 LAZY 大件(逐个串行、跳过已有、单项失败静默跳过);
-       整个补装挂在 activate 的 waitUntil 上保活,首装 CORE 早已完成,不与首屏请求竞争 */
-    .then(function(){ return new Promise(function(res){ setTimeout(res, 3000); }); })
-    .then(function(){
-      return caches.open(CACHE).then(function(c){
-        return LAZY_PRECACHE.reduce(function(chain, u){
-          return chain.then(function(){
-            return c.match(u).then(function(hit){
-              if(hit) return null;
-              return fetch(u, { cache: "reload" }).then(function(r){
-                if(r && r.ok) return c.put(u, r);
-                return null;
-              }).catch(function(){ return null; });
-            });
-          });
-        }, Promise.resolve());
-      });
-    })
   );
+});
+
+/* activate 的 waitUntil 会阻塞后续 fetch。由已就绪的页面发消息触发串行补装。
+   各次打开均可续传缺项，多个标签共享同一任务。 */
+var warming = null;
+self.addEventListener("message", function(e){
+  if(e.data !== "warm-offline") return;
+  if(!warming){
+    warming = caches.open(CACHE).then(function(c){
+      return LAZY_PRECACHE.reduce(function(chain,u){
+        return chain.then(function(){
+          return c.match(u).then(function(hit){
+            if(hit) return;
+            return fetch(u,{cache:"no-cache",priority:"low"}).then(function(r){
+              if(r.ok) return c.put(u,r);
+            });
+          }).catch(function(){});
+        });
+      },Promise.resolve());
+    }).then(function(){ warming = null; },function(){ warming = null; });
+  }
+  e.waitUntil(warming);
 });
 
 self.addEventListener("fetch", function(e){
@@ -145,7 +142,9 @@ self.addEventListener("fetch", function(e){
     return;
   }
   if(url.origin !== location.origin) return;          /* 跨域不缓存 */
-  if(url.pathname.indexOf("/00_3D") >= 0) return;     /* 3D 目录交给 3D 专用 sw */
+  if(url.pathname.indexOf("/00_3D") >= 0 &&
+     !url.pathname.endsWith("/three.module.min.js") &&
+     !url.pathname.endsWith(encodeURIComponent("关节执行器内部原理3D实验室.html"))) return;     /* 3D 目录交给 3D 专用 sw */
 
   if(url.pathname.indexOf("/_assets/") >= 0){
     /* 静态资源: stale-while-revalidate(V2.1.4)——
@@ -182,17 +181,16 @@ self.addEventListener("fetch", function(e){
     );
     return;
   }
-  /* 页面: stale-while-revalidate(V2.1.8: 后台更新同样 cache:"reload" 防HTTP缓存污染) */
-  e.respondWith(
-    caches.match(e.request).then(function(hit){
-      var fetchP = fetch(e.request, { cache:"reload" }).then(function(res){
-        if(res && res.ok){
-          var cp = res.clone();
-          caches.open(CACHE).then(function(c){ c.put(e.request, cp); });
-        }
-        return res;
-      }).catch(function(){ return hit; });
-      return hit || fetchP;
-    })
-  );
+  /* 根地址与 index.html 共用首页缓存，首次从域名根路径进入也能离线重开。 */
+  var pageKey = url.href === self.registration.scope ? new URL("index.html", self.registration.scope).href : e.request;
+  var refresh = fetch(e.request, { cache:"no-cache" }).catch(function(){return null;});
+  e.waitUntil(refresh.then(function(res){
+    if(res && res.ok){
+      var cp = res.clone();
+      return caches.open(CACHE).then(function(c){return c.put(pageKey,cp);}).catch(function(){});
+    }
+  }));
+  e.respondWith(caches.match(pageKey).then(function(hit){
+    return hit || refresh.then(function(res){return res || Response.error();});
+  }));
 });

@@ -27,7 +27,7 @@ GitHub 云端仓库(真身)  ← 线上网址就是它发布的
 - 内容来源:**master 分支的根目录(root)** → "用哪个分支上线"的答案就是 **master**
 - 配置入口:仓库 → **Settings → Pages → Source: Deploy from a branch → Branch: `master` / `/(root)` → Save**
 - **更新时机**:改动合并进 master 后约 1–3 分钟自动重新发布,无需手动上传
-- **cyco.top**(EdgeOne)是第二套独立托管,**不随 GitHub 自动更新**,需单独上传并核对版本号(曾踩过"cyco.top 落后两个版本"的坑)
+- **cyco.top** 由 EdgeOne 托管，项目 `humanoid-joint-module` 的代码源为同一仓库的 `master` 分支。推送后分别核对两端的版本号，若未同步，先检查 EdgeOne「构建部署」记录和提交号。
 - 想用自己域名:Settings → Pages → **Custom domain**,并在域名商加 CNAME 指向 `FAN10100701.github.io`
 
 ## 2. 用哪个分支

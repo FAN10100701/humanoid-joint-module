@@ -529,12 +529,18 @@ function initThree(){
 /* 机型 URDF 资源配置 URDF_CFG 已移至 js/config.js（E4 拆分） */
 var urdfToken=0; /* 加载序号令牌：防止切换机型后旧的异步结果覆盖新模型 */
 
+function showJointCount(m){
+  if(m!==currentModel)return;
+  var el=document.getElementById('dof');
+  if(el)el.textContent=Object.keys(urdfJoints).length;
+}
 function buildRobot(m){
   /* 官方模型已完整缓存：直接复用缓存的完整组装结果(秒切，不重建不下载) */
   if(urdfCache[m]&&urdfCache[m].wrap&&urdfCache[m].complete){
     while(body3d.children.length) body3d.remove(body3d.children[0]);
     body3d.add(urdfCache[m].wrap);
     urdfJoints=urdfCache[m].joints;
+    showJointCount(m);
     partGroups=urdfCache[m].partGroups;
     urdfRoot=urdfCache[m].root;
     body3d.scale.set(1,1,1);
@@ -1024,12 +1030,14 @@ function applyUrdf(m,parsed,list,names){
   /* 缓存完整组装结果：切换机型时直接复用 wrap 秒切，跳过重建(不重新 assemble/算线框) */
   urdfCache[m]={wrap:wrap,joints:urdfJoints,partGroups:partGroups,root:urdfRoot,pos:body3d.position.clone(),rotY:body3d.rotation.y};
   /* 更新自由度显示 */
-  var dofEl=document.getElementById('dof');
-  if(dofEl){dofEl.textContent=Object.keys(urdfJoints).length;}
+  showJointCount(m);
   if(!tdActive)fitCameraToObject(body3d,userInteracted);
   hideLoading();
-  preloadReducers(2500);
-  preloadRobots(PRELOAD_ROBOTS_DELAY);   /* 后台预取三机同屏机型到 HTTP 缓存，点对比按钮时秒开 */
+  /* 普通浏览只取当前机型。备课时可用 ?preload=all 主动预取其他机型与减速器。 */
+  if(/[?&]preload=all(?:&|$)/.test(location.search)){
+    preloadReducers(2500);
+    preloadRobots(PRELOAD_ROBOTS_DELAY);
+  }
   showLdtip('官方模型加载完成'+(missing>0?('，'+missing+'个零件加载失败已跳过'):''));
   setTimeout(hideLdtip,1800);
   if(window.RobotApp)highlight(window.RobotApp.getCur());
@@ -1078,6 +1086,7 @@ function loadUrdfRobot(m,done){
     while(body3d.children.length)body3d.remove(body3d.children[0]);
     body3d.add(cc.wrap);
     urdfJoints=cc.joints;
+    showJointCount(m);
     partGroups=cc.partGroups;
     urdfRoot=cc.root;
     body3d.scale.set(1,1,1);
@@ -1150,8 +1159,7 @@ function loadUrdfRobot(m,done){
       /* 缓存占位骨架（complete:false），切换/对比不会误用半成品；
          加载完成后 applyUrdf 会用精确几何归一化覆盖该缓存 */
       urdfCache[m]={wrap:wrap,joints:urdfJoints,partGroups:partGroups,root:urdfRoot,pos:body3d.position.clone(),rotY:body3d.rotation.y,complete:false};
-      var dofEl=document.getElementById('dof');
-      if(dofEl){dofEl.textContent=Object.keys(urdfJoints).length;}
+      showJointCount(m);
       var loader=new STLLoader();
       /* onProgress 刷新进度提示；onEach 每个STL下载完成立即注入对应零件 */
       return loadSTLsTolerant(cfg.dir, names, loader, function(done,total){

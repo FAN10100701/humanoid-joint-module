@@ -543,7 +543,7 @@ var BOOT_WATCHDOG_MS=25000;  /* 【可调】看门狗超时(ms)：模块脚本�
       <button class="exbtn" id="exauto">自动拆解</button>
       <button class="exbtn" id="exspin">旋转</button>
     </div>
-    <div class="status" id="status"><span class="sdot"></span>实时仿真 · <b id="dof">19</b> DOF</div>
+    <div class="status" id="status"><span class="sdot"></span><span id="jointScope">含双手模型</span> · <b id="dof">…</b> 个可动关节</div>
   </main>
   <aside class="det" id="det"><div class="din" id="dIn"></div>  </aside>
 <div class="rz rz-det" id="rzDet" title="拖动调整详情栏宽度"></div>
@@ -748,6 +748,15 @@ body[data-theme="dark"] .quiz-explain{background:rgba(59,139,239,.08)}
 (function(){
   var fab=document.getElementById('kqFab'),panel=document.getElementById('kqPanel'),close=document.getElementById('kqClose');
   if(!fab||!panel)return;
+  window.addEventListener('DOMContentLoaded',function(){
+    var bar=document.getElementById('bottomBar');
+    function fitQuiz(){
+      fab.style.bottom=Math.max(56,bar.offsetHeight+14)+'px';
+    }
+    fitQuiz();
+    if(window.ResizeObserver) new ResizeObserver(fitQuiz).observe(bar);
+    else window.addEventListener('resize',fitQuiz);
+  });
   function open(){panel.classList.add('open');fab.style.display='none';}
   function shut(){panel.classList.remove('open');fab.style.display='flex';}
   fab.addEventListener('click',open);
@@ -908,7 +917,7 @@ x1:{name:'智元灵犀 X1',stage:'智元灵犀 X1 开源人形',
 intro:'<hl>智元灵犀 X1</hl>是智元机器人2024年10月发布的开源人形机器人，<hl>全栈开源</hl>整机结构设计（STEP图纸）、硬件原理图与BOM、训练仿真框架（agibot_x1_train），是当前<hl>最完整的开源人形机器人项目</hl>之一。身高约1.3m级，采用模块化可拆换设计（头部/手臂/腿部均可替换），全身采用自研<hl>PowerFlow 关节模组</hl>（准直驱+行星减速器方案，反驱透明度高）。本页加载官方 URDF+STL 实模，27个可动自由度（腿12+腰3+双臂12），其中腰3+双臂12关节由 fixed 改造解放为可动。',
 params:[['整机高度','~130 cm 级'],['自由度','27 (本页模型)'],['开源内容','结构+硬件+软件'],['关节模组','PowerFlow 准直驱'],['减速方案','行星减速器'],['腰部自由度','3 (yaw/roll/pitch)'],['仿真框架','agibot_x1_train'],['开源仓库','AgibotTech (GitHub)']]},
 h1:{name:'宇树 H1',stage:'宇树 H1 全尺寸人形',
-intro:'<hl>宇树 H1</hl>是宇树科技2023年底发布的全尺寸通用人形机器人，2025年央视春晚《秧BOT》同款。身高约180cm，自重约47kg，是<hl>中国首台能跑的全尺寸人形机器人</hl>，最高行走速度3.3m/s（发布时世界纪录）。全身19个自由度（H1-2升级为27自由度），采用自研M107关节模组，单关节峰值扭矩360Nm，扭矩密度达189Nm/kg，达到全球顶尖水平。',
+intro:'<hl>宇树 H1</hl>是宇树科技2023年底发布的全尺寸通用人形机器人，2025年央视春晚《秧BOT》同款。身高约180cm，自重约47kg，是<hl>中国首台能跑的全尺寸人形机器人</hl>，最高行走速度3.3m/s（发布时世界纪录）。本体有19个自由度（H1-2为27个）。本站展示的带手模型每侧另含13个可动关节，模型合计45个。H1 采用自研M107关节模组，单关节峰值扭矩360Nm，扭矩密度达189Nm/kg，达到全球顶尖水平。',
 params:[['整机高度','~180 cm'],['整机自重','~47 kg'],['自由度','19 (H1-2: 27)'],['最高速度','3.3 m/s'],['电池容量','0.864 kWh / 67.2V'],['单关节峰值扭矩','360 Nm'],['关节扭矩密度','189 Nm/kg'],['持续负载能力','~15 kg']]},
 g1:{name:'宇树 G1',stage:'宇树 G1 量产人形',
 intro:'<hl>宇树 G1</hl>是宇树2024年发布的面向量产和教育科研的高性价比小型人形机器人，身高1.27m，自重约35kg，基础版23自由度（EDU版最高43自由度带灵巧手），起售价约9.9万元人民币，是<hl>全球首个万元级量产人形机器人</hl>。具备越障、上下楼梯、舞蹈、搬运物品、打拳击等能力，已在全球众多高校和实验室投入科研使用。',
@@ -1314,8 +1323,8 @@ function switchModel(m){
     if(b.dataset.m===m){b.classList.add('on');}else{b.classList.remove('on');}
   });
   document.getElementById('stageM').textContent=MODELS[m].name;
-  var dofMap={x1:'27',h1:'19',g1:'23~43'};
-  var de=document.getElementById('dof'); if(de)de.textContent=dofMap[m]||'19';
+  document.getElementById('jointScope').textContent=m==='h1'?'含双手模型':'当前模型';
+  document.getElementById('dof').textContent='…';
   // 停止关节动画和线框模式
   if(window.Robot3D&&window.Robot3D.toggleAnimDemo){
     if(window.Robot3D.animDemo){window.Robot3D.toggleAnimDemo();updateAnimBtn(false);}

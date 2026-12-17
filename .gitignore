@@ -77,3 +77,8 @@ _本地工具/pocketbase/pb_data/
 _本地工具/pocketbase/pb_download_status.txt
 # 本机临时文件
 _local_tools_shots_test.png
+
+# Tencent Cloud EdgeOne
+.env
+.edgeone/*
+.tef_dist/*

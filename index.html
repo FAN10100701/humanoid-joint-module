@@ -11,8 +11,6 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d1117">
 <meta name="baidu-site-verification" content="codeva-83ZAbuLmz6">
-<link rel="preconnect" href="https://registry.npmmirror.com" crossorigin>
-<link rel="dns-prefetch" href="https://registry.npmmirror.com">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -35,20 +33,6 @@
 </script>
 <link rel="stylesheet" href="_assets/site.css">
 <link rel="stylesheet" href="_assets/glass.css">
-<!-- ===== V2.1.31 ROBO-Q 首屏加速:modulepreload 预载 =====
-     此前三段是「串行 await」:HTML 必须解析到 </body> 前的 module 脚本才发起第一次请求,
-     且 three 下完才开始取 chibi-robot.js,再取 RoomEnvironment.js —— 三段首尾相接,
-     总耗时 = 三段之和,mac 首屏实测常达 1-3s。
-     改成解析阶段就并发发出,总耗时≈最慢的那一条。
-     ── 跨域 URL 需 crossorigin,否则凭据模式与 module 请求不一致,预载会被丢弃并二次下载;
-     ── 同源 URL 不加 crossorigin(加了反而可能因凭据模式不匹配导致预载失效)。
-     ── V2.2.37(A-79):改为**只预载同源 min 版**。旧版同时预载 CDN 未压缩版与本地未压缩版,
-        而 RoomEnvironment.js 内部相对引用的是本地库 —— 两个 URL = 两份完整下载(各 1.21MB,
-        共 2.42MB)+ 两个互不相识的 three 模块实例(靠特性标志侥幸混用)。现统一为同源单 URL
-        单实例,首页在线字节 2.42MB → 0.64MB(−74%)。 -->
-<link rel="modulepreload" href="00_3D解剖/lib/three.module.min.js">
-<link rel="modulepreload" href="00_3D解剖/lib/addons/environments/RoomEnvironment.js">
-<link rel="preload" href="_assets/chibi-robot.js" as="script">
 <script defer src="_assets/site-sections.js"></script>
 <style>
   /* ============================================================
@@ -315,6 +299,23 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
      页面显示的其实一直是硬编码占位数(可打卡 75 即陈旧残留)。
      现改由 body 的 renderProgress()(DOMContentLoaded)按 SITE_SECTIONS 实时填充。 */
 </script>
+<style>
+.hero .my-actions{display:flex;align-items:center;gap:24px;margin:26px 0 20px;flex-wrap:wrap}
+.my-actions a,#myResume{font-size:14px;font-weight:600;color:var(--dwg-ink);text-decoration:none}
+.my-actions .my-start{background:var(--dwg-btn);color:white;padding:12px 20px;border-radius:8px}
+.my-start span{margin-left:14px}
+.my-actions a:hover,#myResume:hover{text-decoration:underline;text-underline-offset:4px}
+#myResume:not([hidden]){display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0 0 16px;color:var(--dwg-accent)}
+.my-totals{font-size:14px;margin-bottom:18px}
+.hero .hero-copy{align-self:center}
+#myWake{pointer-events:auto;display:block;position:absolute;inset:0;width:100%;height:100%;padding:0;cursor:pointer;border:none;background:transparent url("_assets/robo-q.webp") center / contain no-repeat}
+#myWake[hidden]{display:none}
+#myWake:focus-visible{outline:2px solid var(--dwg-accent);outline-offset:-3px}
+.hero .hero-search{margin-top:0;margin-bottom:15px}
+@media(max-width:1023px){.hero .my-actions{justify-content:center;gap:16px}.my-actions .my-start{padding:11px 14px}.my-start span{margin-left:5px}}
+@media(max-width:540px){.hero .hero-grid{padding:6px 10px 0}.hero .hero-copy .sub{font-size:14px;max-width:21em}.hero .my-actions{gap:14px;margin:18px 0}.my-actions a{font-size:13px}.hero .hero-search button{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.hero .hero-3d{display:block}}
+</style>
 </head>
 <body>
 
@@ -377,34 +378,26 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
     <div class="reg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="hero-grid">
       <div class="hero-copy">
-        <div class="glass-kicker">DWG NO. HRL-2026 · HUMANOID ROBOT LEARNING LAB</div>
+        <a class="glass-kicker" id="verBadge" href="#version" title="查看版本与更新历史">HUMANOID LAB &nbsp; / &nbsp; <span id="myEdition">更新记录</span></a>
         <h1 class="glass-title" style="margin-top:10px">人形机器人<b>学习站</b></h1>
         <div class="glass-rule"></div>
-        <div class="sub">从关节模组解剖到具身智能前沿 —— 软件 + 硬件 + 项目 + 前沿知识的一站式入门网站<br>
-        <span class="sub-meta">零基础可学 · 100% 免费 · 访问过的页面离线可用 · 持续更新</span></div>
-        <div class="stats">
-          <div class="stat"><div class="v" id="statPages">104</div><div class="k">学习页面</div></div>
-          <div class="stat"><div class="v" id="statTracked">98</div><div class="k">可打卡页面</div></div>
-          <div class="stat"><div class="v" id="statSecs">9</div><div class="k">学习板块</div></div>
-          <div class="stat"><div class="v">3</div><div class="k">开源机型 3D 拆解</div></div>
-          <div class="stat"><div class="v">∞</div><div class="k">前沿知识</div></div>
+        <div class="sub">从一个关节开始，拆开电机，看看转子怎样跟着磁场转。</div>
+        <div class="my-actions">
+          <a class="my-start" id="myStart" href="00_3D解剖/关节执行器内部原理3D实验室.html">拆开电机 <span>→</span></a>
+          <a href="00_3D解剖/人形机器人解剖式知识可视化.html">探索整机</a>
+          <a href="#srs-sec">今日复习</a>
         </div>
+        <a id="myResume" hidden></a>
         <div class="hero-search">
-          <input id="hpSearchInput" placeholder="搜索:FOC、谐波减速器、ROS2、Isaac、VLA、灵巧手…" onkeydown="if(event.key==='Enter')hpSearch()">
+          <input id="hpSearchInput" aria-label="搜索课程" placeholder="搜索 FOC、减速器、ROS 2…" onkeydown="if(event.key==='Enter')hpSearch()">
           <button onclick="hpSearch()">全站搜索</button>
-        </div>
-        <div class="hero-ctrl">
-          <div class="theme-seg" role="group" aria-label="风格切换">
-            <button data-t="dark" onclick="Site.setTheme('dark', event)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>深色风格</button>
-            <button data-t="light" onclick="Site.setTheme('light', event)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>极简浅色</button>
-          </div>
-          <a id="verBadge" class="ver-badge" href="#version" title="查看版本与更新历史"><i></i>v—</a>
         </div>
       </div>
       <div class="hero-side">
         <div class="hero-halo" aria-hidden="true"></div>
         <div class="hero-stage">
-          <div class="hero-3d is-loading" id="heroChibi" aria-hidden="true"></div>
+          <button id="myWake" type="button" aria-label="开启机器人 3D 互动"></button>
+          <div class="hero-3d" id="heroChibi" aria-hidden="true"></div>
         </div>
         <div class="callouts" aria-label="装配序号标注,点击直达对应板块">
           <a class="co co-l" style="top:13%" href="#sec2" title="① 关节模组 → 硬件基础" aria-label="序号1 关节模组,跳转硬件基础板块"><b>1</b></a>
@@ -412,7 +405,7 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
           <a class="co co-l" style="top:72%" href="#sec4" title="③ 控制算法 → 软件算法" aria-label="序号3 控制算法,跳转软件算法板块"><b>3</b></a>
         </div>
         <div class="dim" aria-hidden="true"><i></i><span>ROBO-Q&nbsp;1:1</span><i></i></div>
-        <div class="stage-note" aria-hidden="true">点一点换天气 · 拖一拖环视</div>
+        <div class="stage-note" aria-hidden="true">点击机器人开启 3D 互动</div>
       </div>
     </div>
   </div>
@@ -1169,6 +1162,7 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
   <div class="sec" id="progress-sec">
     <div class="sec-title"><span class="num">✓</span>我的学习进度 <span class="en">PROGRESS · 在各页面点右上角"✓ 完成"打卡</span><span class="bar"></span></div>
     <div class="progress-panel" id="progressPanel">
+      <div class="my-totals"><b id="statPages">104</b> 个页面 · <b id="statTracked"></b> 页可打卡 · <b id="statSecs"></b> 个板块</div>
       <div class="progress-vis">
         <div class="ring-wrap" id="progressRing"></div>
         <div class="heat-wrap">
@@ -1203,7 +1197,8 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
       <button id="verToggleBtn" title="收起/展开全部历史记录" style="flex-shrink:0;margin-left:10px;border:1px solid rgba(59,130,246,.4);background:rgba(59,130,246,.1);color:#9ecbff;border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer;font-family:inherit;transition:.18s" onmouseover="this.style.background='rgba(59,130,246,.25)';this.style.color='#fff'" onmouseout="this.style.background='rgba(59,130,246,.1)';this.style.color='#9ecbff'">▲ 收起历史</button>
     </div>
     <div class="progress-panel">
-      <div style="font-size:16px;font-weight:800;color:#fff">当前版本 <span style="color:#3b82f6">V2.2.36</span> <span style="color:#6b7280;font-weight:400;font-size:13px">· 2026-10-16 · 面板标题与类型角标不再「同一个词两种格式」。用户两张截图对比:「时域波形 · cur」是 12.5px/weight700 墨色,而旁边单独一个「时域波形」是 11.5px/weight400 浅灰 ——我这次没直接改字号,先把两个元素的实际 computed style 全量出来,结论是**它们根本不是同一个元素**:.sl-panel-title(标题 12.5/700/墨色) 与 .sl-panel-type(角标 11.5/400/浅灰,只在「标题≠渲染器名」时才画)。默认面板两者同名→不画角标;而拆分出来的面板标题变成「时域波形 · pos」→ 角标就被画出来 ——**是上一批我自己加的拆分功能制造了这种面板**。真正的修法是该不该画:判据从「标题等于类型名」放宽为「标题里已含有类型名」,于是「时域波形 · pos」不再拖灰尾巴,而「串口监视器+文本监视器」「电流环+时域波形」这种真类型照旧画;仍要画时排版与标题**完全一档**(同字号同字重700,只用颜色区分主次),并加 max-width:40%+省略号防超长撑破面板头。实测四处全对。校验 395→396 项,E2E 33/33 / 上一批:新增随时可用的拆分入口(原先只有量级差过大弹一次的自动提示,用户再也找不到入口)</span></div>
+      <div style="font-size:16px;font-weight:800;color:#fff">当前版本 <span style="color:#3b82f6">V2.2.38</span> <span style="color:#6b7280;font-weight:400;font-size:13px">· 2026-12-17 · 首页减负与电机拆解实验</span></div>
+      <p>首页可直接拆电机、探索整机或继续上次阅读。天气机器人点击后启动，整机页只加载所选机型。电机实验支持分解、装配和正视，可拖动转子对照机械角与电角度。</p>
       <div style="font-size:12.5px;color:#6b7280;margin:8px 0 12px">完整历史见 <a href="CHANGELOG.md">CHANGELOG.md</a>;手机端与电脑端均在此查看</div>
 
       <!-- 版本日志按需加载(V2.2.37):93 条 details 共 70KB,占首页 42.8%。
@@ -1216,7 +1211,7 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
   </div>
 
   <footer class="site-footer">
-    人形机器人学习站 · V2.2.36(2026-10-16) · 免费开源教学网站 · 软件 + 硬件 + 前沿知识 · 按 Ctrl+K 全站搜索 · <a href="#version">版本历史</a>
+    人形机器人学习站 · V2.2.38(2026-12-17) · 免费开源教学网站 · 软件 + 硬件 + 前沿知识 · 按 Ctrl+K 全站搜索 · <a href="#version">版本历史</a>
   </footer>
 </div>
 
@@ -1449,55 +1444,16 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
   document.addEventListener("click", function(e){ if(!dd.contains(e.target)) dd.classList.remove("open"); });
 })();
 
-/* 版本角标:文本取自本页页脚(与 S.VERSION 同步更新的单源),点击直达 #version */
+/* 首页版本入口读取 Site.VERSION */
 (function(){
   /* V2.1.3:直接读 Site.VERSION 单源,不再从页面文本正则捞(避免文本顺序导致与页脚不一致) */
   var v = ((window.Site && Site.VERSION) || "").split("(")[0].replace(/^V/, "v");
-  var b = document.getElementById("verBadge");
-  if(b && v){ b.innerHTML = "<i></i>" + v; b.style.display = "inline-flex"; }
   /* V2.1.8:顶栏版本胶囊同源填充(右上角工具栏统一入口) */
+  if(v) document.getElementById("myEdition").textContent = v;
   var nv = document.getElementById("navVerHome");
   if(nv && v) nv.querySelector(".ver-dot") ? (nv.innerHTML = '<i class="ver-dot"></i>' + v) : (nv.textContent = v);
 })();
 
-/* Hero 统计数字滚动(V2.1.11):进入视口从 0 计数到目标值(目标取 DOM 现值,
-   目标值由动画触发时实时读取,V2.1.17 起不会再覆写 renderProgress 的正确统计);∞ 等非数字直显;
-   prefers-reduced-motion 或无 IO 时直接显示 */
-(function(){
-  var vals = document.querySelectorAll(".hero .stats .v");
-  if(!vals.length) return;
-  var reduce = false;
-  try{ reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
-  if(reduce || !("IntersectionObserver" in window)) return;
-  var done = false;
-  var io = new IntersectionObserver(function(es){
-    if(done || !es[0].isIntersecting) return;
-    done = true; io.disconnect();
-    /* V2.1.17 修复竞态:目标值改在动画触发时读取——此前在 body 解析期抓占位值,
-       会把 DOMContentLoaded 后 renderProgress 写入的正确统计覆写回旧值 */
-    var targets = [];
-    var hasNum = false;
-    for(var j = 0; j < vals.length; j++){
-      var num = parseInt(vals[j].textContent, 10);
-      targets.push(isNaN(num) ? null : num);
-      if(!isNaN(num)){ vals[j].textContent = "0"; hasNum = true; }
-    }
-    if(!hasNum) return;
-    var t0 = null;
-    function step(t){
-      if(t0 === null) t0 = t;
-      var p = Math.min(1, (t - t0) / 900);
-      var ease = 1 - Math.pow(1 - p, 3);            /* easeOutCubic */
-      for(var k = 0; k < vals.length; k++){
-        if(targets[k] !== null) vals[k].textContent = String(Math.round(targets[k] * ease));
-      }
-      if(p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }, { threshold: 0.4 });
-  var heroStats = document.querySelector(".hero .stats");
-  if(heroStats) io.observe(heroStats);   /* V2.1.14:判空守卫 */
-})();
 /* 学习路径横滑 carousel(V2.1.21 真循环):整组克隆两侧,越界 ±n*w 瞬移回真身,任意屏宽双向无缝 */
 (function(){
   var sc = document.getElementById("roadmap");
@@ -1678,57 +1634,33 @@ html:not([data-theme-early="dark"]) .nav-dd-btn {background:rgba(37,99,235,.08);
     });
   })();
 </script>
-<!-- Hero Q版机器人 ROBO-Q:three 取自 npmmirror(国内边缘快),本地库兜底保离线;
-     建模在 _assets/chibi-robot.js;失败静默降级,不影响页面。
-     V2.1.31 加速(配合 <head> 的 modulepreload):
-       ① three   ② chibi-robot.js   ③ RoomEnvironment 环境贴图 —— 三者互不依赖,
-       改为并发发起;此前是串行 await,总耗时是三段之和。
-       占位剪影:HTML 上预置 .is-loading(纯 CSS 即刻可见),挂载/失败后一律摘掉。 -->
+<!-- ROBO-Q 使用本地预览，按需启动，手机隐藏展台时不下载引擎。 -->
 <script type="module">
-(async function(){
-  const el = document.getElementById("heroChibi");
-  if(!el) return;
-  /* 无障碍:reduced-motion 用户不看 3D,但要把占位剪影一并摘掉,否则留下一块空壳 */
-  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
-    el.classList.remove("is-loading");
-    return;
-  }
-  const noteEl = document.querySelector(".stage-note");
-  if(noteEl) noteEl.textContent = "ROBO-Q 加载中…";
-
-  /* ② chibi-robot.js:经典脚本,用完即弃,提前发起即可与 three 的下载完全重叠 */
-  const pChibi = (window.ChibiRobot ? Promise.resolve() : new Promise((res, rej)=>{
-    const sc = document.createElement("script");
-    sc.src = "./_assets/chibi-robot.js";
-    sc.onload = res; sc.onerror = rej;
+var wake = document.getElementById("myWake");
+wake.onclick = function(){
+  var note = document.querySelector(".stage-note");
+  var el = document.getElementById("heroChibi");
+  wake.disabled = true;
+  note.textContent = "正在加载模型…";
+  var robot = new Promise(function(resolve, reject){
+    if(window.ChibiRobot){ resolve(); return; }
+    var sc = document.createElement("script");
+    sc.src = "_assets/chibi-robot.js";
+    sc.onload = resolve; sc.onerror = reject;
     document.head.appendChild(sc);
-  })).catch(()=>{ /* 失败静默:装饰性组件 */ });
-  /* ③ 环境贴图:同样提前发起(chibi-robot.js 支持缺省该参数,缺失时自动提灯补偿) */
-  const pEnv = import("./00_3D解剖/lib/addons/environments/RoomEnvironment.js").catch(()=>null);
-
-  /* ① three 本体:同源本地优先(与 RoomEnvironment 的相对引用同 URL,单份单实例,A-79);
-     CDN 兜底保「本地库被删/改坏」时的可用性 */
-  let THREE = null;
-  try{ THREE = await import("./00_3D解剖/lib/three.module.min.js"); }
-  catch(e){
-    try{ THREE = await import("https://registry.npmmirror.com/three/0.160.0/files/build/three.module.min.js"); }
-    catch(e2){
-      el.classList.remove("is-loading");
-      if(noteEl) noteEl.textContent = "机器人离线加载失败(联网后刷新重试)";
-      return;
-    }
-  }
-  try{
-    /* 只等剩下两条;因为早已并发发起,这里几乎不额外耗时 */
-    const envMod = (await Promise.all([pChibi, pEnv]))[1];
-    if(!window.ChibiRobot){ el.classList.remove("is-loading"); return; }
-    const h = window.ChibiRobot.mount(el, THREE, { RoomEnvironment: envMod && envMod.RoomEnvironment });
-    /* 摘占位必须在 mount 之后:伪元素会盖在 canvas 之上 */
-    el.classList.remove("is-loading");
-    if(h && noteEl) noteEl.textContent = "点一点换天气 · 拖一拖环视";
-    if(h) el.addEventListener("pointerdown", ()=>el.classList.add("touched"), { once:false });
-  }catch(e){ el.classList.remove("is-loading"); /* 装饰性组件:失败静默,但占位剪影必须摘掉 */ }
-})();
+  });
+  Promise.all([import("./00_3D解剖/lib/three.module.min.js"),
+    import("./00_3D解剖/lib/addons/environments/RoomEnvironment.js").catch(function(){ return null; }), robot])
+    .then(function(mods){
+      if(!window.ChibiRobot.mount(el, mods[0], {RoomEnvironment:mods[1] && mods[1].RoomEnvironment})) throw new Error("WebGL");
+      wake.hidden = true;
+      note.textContent = "点击换天气 · 拖动环视";
+    }).catch(function(){
+      el.textContent = "";
+      wake.disabled = false;
+      note.textContent = "模型未加载，点击重试";
+    });
+};
 </script>
 </body>
 </html>

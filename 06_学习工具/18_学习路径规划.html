@@ -190,7 +190,7 @@
 
 <script>
 /* 路径渲染:数据来自 _assets/path-data.js,标题从 search-index 按 u 解析,进度来自打卡存储 */
-(function(){
+document.addEventListener("DOMContentLoaded",function(){
   var STORE = "humanoid-site-progress-v1";
   function getProgress(){ try{ return JSON.parse(localStorage.getItem(STORE) || "{}"); }catch(e){ return {}; } }
 
@@ -282,12 +282,12 @@
   });
   /* 其他标签页打卡后,自动刷新本页进度 */
   window.addEventListener("storage", function(e){ if(e.key === STORE) render(); });
-})();
+});
 </script>
 
 <script>
 /* V2.1.33 日期化学习计划:路径阶段 × 总周数(按页数占比分摊)→ 起止日期课程表(纯本地计算) */
-(function(){
+document.addEventListener("DOMContentLoaded",function(){
   "use strict";
   var paths = window.SITE_PATHS || [];
   var sel = document.getElementById("planPath");
@@ -341,7 +341,7 @@
       '<tr><td><b>合计 · ' + p.name + '</b></td><td>' + totalPages + ' 页</td><td>约 ' + weeksArr.reduce(function(x,y){return x+y;},0) + ' 周</td><td colspan="2">按每周 ' + hours + ' 小时投入估算</td></tr></table></div>' +
       '<p class="plan-note">📅 起始 ' + fmt(parseStart()) + ' · 按每周 ' + hours + ' 小时估算,仅供锚定节奏;遇到考试周/项目周请整体平移,顺序尽量不换——SRS 与打卡会跟着你的真实进度走。</p>';
   };
-})();
+});
 </script>
 <script src="../_assets/site.js"></script>
 </body>

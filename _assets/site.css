@@ -876,3 +876,20 @@ html:not([data-theme-early="dark"]) .topnav .nav-links a{color:#334155}
 html:not([data-theme-early="dark"]) .pbar-row .pl{color:#64748b}
 
 html:not([data-theme-early="dark"]) .term-card .term-link{color:#1d4ed8}
+
+/* 窄屏内容页保留搜索与抽屉，减小品牌占宽。 */
+@media screen and (max-width:540px){
+  .topnav .nav-inner{padding:0 9px;gap:5px}
+  .topnav .nav-print{display:none}
+  .topnav .nav-inner:has(.nav-done) .nav-brand{font-size:0;gap:4px}
+  .topnav .nav-inner:has(.nav-done) .nav-brand:after{content:"学习站";font-size:14px}
+  .topnav .nav-inner button:is(.nav-notes,.nav-reader,.nav-theme,.nav-search,.nav-ham){width:30px;min-width:30px;padding:0;flex-shrink:0}
+  .topnav .nav-done{padding:0 6px}
+}
+@media screen and (max-width:365px){
+  .topnav .nav-inner{padding:0 5px;gap:3px}
+  .topnav .nav-inner:has(.nav-done) .brand-dot{display:none}
+}
+
+/* 续读和目录锚点都在固定导航下落位。 */
+.container h2[id],.container h3[id]{scroll-margin-top:76px}
